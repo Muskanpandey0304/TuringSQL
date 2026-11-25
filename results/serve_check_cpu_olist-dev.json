@@ -1,0 +1,108 @@
+{
+  "model": "models/turingsql-1.5b",
+  "n": 10,
+  "identical": 10,
+  "same_ex": 10,
+  "rows": [
+    {
+      "id": "E03",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 59.8,
+      "hf_s": 86.7,
+      "ts_sql": "SELECT count(DISTINCT customer_unique_id) FROM fact_orders",
+      "hf_sql": "SELECT count(DISTINCT customer_unique_id) FROM fact_orders"
+    },
+    {
+      "id": "E04",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 16.8,
+      "hf_s": 51.5,
+      "ts_sql": "SELECT count(*) FROM dim_seller",
+      "hf_sql": "SELECT count(*) FROM dim_seller"
+    },
+    {
+      "id": "E07",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 22.4,
+      "hf_s": 58.8,
+      "ts_sql": "SELECT avg(review_score) FROM fact_orders WHERE review_score IS NOT NULL",
+      "hf_sql": "SELECT avg(review_score) FROM fact_orders WHERE review_score IS NOT NULL"
+    },
+    {
+      "id": "E09",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 13.9,
+      "hf_s": 44.3,
+      "ts_sql": "SELECT max(freight_total) FROM fact_orders",
+      "hf_sql": "SELECT max(freight_total) FROM fact_orders"
+    },
+    {
+      "id": "E11",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 10.8,
+      "hf_s": 57.2,
+      "ts_sql": "SELECT COUNT(seller_id) FROM dim_seller WHERE state = 'RJ'",
+      "hf_sql": "SELECT COUNT(seller_id) FROM dim_seller WHERE state = 'RJ'"
+    },
+    {
+      "id": "E17",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 20.0,
+      "hf_s": 71.6,
+      "ts_sql": "SELECT count(*) FROM fact_orders WHERE n_items > 5",
+      "hf_sql": "SELECT count(*) FROM fact_orders WHERE n_items > 5"
+    },
+    {
+      "id": "E18",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 47.9,
+      "hf_s": 89.7,
+      "ts_sql": "SELECT COUNT(T1.customer_unique_id) FROM rfm_segments AS T1 INNER JOIN fact_orders AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.segment = 'Repeat - active'",
+      "hf_sql": "SELECT COUNT(T1.customer_unique_id) FROM rfm_segments AS T1 INNER JOIN fact_orders AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.segment = 'Repeat - active'"
+    },
+    {
+      "id": "E19",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 17.5,
+      "hf_s": 50.7,
+      "ts_sql": "SELECT max(items_price) FROM fact_orders",
+      "hf_sql": "SELECT max(items_price) FROM fact_orders"
+    },
+    {
+      "id": "E24",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 25.5,
+      "hf_s": 56.2,
+      "ts_sql": "SELECT city , COUNT(*) FROM dim_customer GROUP BY city ORDER BY COUNT(*) DESC LIMIT 1",
+      "hf_sql": "SELECT city , COUNT(*) FROM dim_customer GROUP BY city ORDER BY COUNT(*) DESC LIMIT 1"
+    },
+    {
+      "id": "E25",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 14.2,
+      "hf_s": 61.5,
+      "ts_sql": "SELECT COUNT(*) FROM fact_orders WHERE order_status = 'delivered' AND estimated_days > 30",
+      "hf_sql": "SELECT COUNT(*) FROM fact_orders WHERE order_status = 'delivered' AND estimated_days > 30"
+    }
+  ]
+}

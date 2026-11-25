@@ -482,5 +482,6 @@ If behind schedule, cut in this order: E7, vLLM comparison, Autopilot study, pub
 | Glossary retrieval (E5) | Retried after fine-tuning: BIRD with evidence 34.0% (+9.6 points over E3); Olist glossary 22.5% vs 25.0% (no gain, n = 40) | `results/E5_seed0_*` |
 | Schema pruning (E4) | Measured, deprioritised (BIRD schemas fit; pruning saves 12% at 97% recall) | lab notes |
 | Self-correction (E6), domain data (E7), INT8 (E8) | Not started | |
-| TuringServe T4 benchmark | Workload export ready (`scripts/export_bench_prompts.py`) | |
+| TuringServe serving of the merged model | **CPU correctness gate passed:** 10/10 greedy outputs identical to HF on Olist dev, same execution result (fp32, reference kernels). The plan's full gate (80 prompts, Triton kernels, T4) is still open | `scripts/serve_check.py`, `results/serve_check_cpu_olist-dev.json` |
+| TuringServe T4 benchmark | Workload export ready (`scripts/export_bench_prompts.py`); needs a Kaggle T4 session | |
 | Ask Olist app | Pipeline and Streamlit UI built and tested headlessly | `turingsql/ask.py`, `app/` |

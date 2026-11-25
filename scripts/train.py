@@ -126,11 +126,13 @@ def main() -> int:
                     help="save a checkpoint and stop cleanly after this many hours (Kaggle sessions end at 12 h)")
     ap.add_argument("--resume-from", type=Path, default=None,
                     help="folder holding an earlier run's checkpoint-* dirs (e.g. a previous Kaggle version's output)")
+    ap.add_argument("--init-adapter", type=Path, default=None,
+                    help="continue training this saved LoRA adapter (E7) instead of starting a new one")
     ap.add_argument("--cpu-smoke", action="store_true", help="tiny CPU run: no 4-bit, 3 steps, 16 examples")
     args = ap.parse_args()
 
     import torch
-    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+    from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
     from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainerCallback, TrainingArguments, set_seed
 
     set_seed(args.seed)
@@ -165,7 +167,11 @@ def main() -> int:
     lora = LoraConfig(r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=args.lora_dropout, bias="none",
                       task_type="CAUSAL_LM",
                       target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])
-    model = get_peft_model(model, lora)
+    if args.init_adapter:
+        model = PeftModel.from_pretrained(model, str(args.init_adapter), is_trainable=True)
+        print(f"continuing from adapter {args.init_adapter}", flush=True)
+    else:
+        model = get_peft_model(model, lora)
     model.print_trainable_parameters()
 
     steps_per_epoch = math.ceil(len(train_ds) / (args.batch * args.grad_accum))

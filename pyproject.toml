@@ -21,6 +21,9 @@ extend-exclude = ["notebooks", "models"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 
+[tool.ruff.lint.per-file-ignores]
+"data_prep/build_olist_pairs.py" = ["E501"]   # long SQL string literals
+
 [tool.mypy]
 files = ["turingsql"]
 python_version = "3.10"

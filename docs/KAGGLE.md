@@ -58,6 +58,16 @@ Two failures hit the first run of notebook 2 (both fixed in the code, so keep th
 
 The "Could not find cuda drivers" line in these logs comes from an unrelated library; the GPU is used.
 
+## 3c. Notebook 4: E7 (T4, about 2 hours)
+Continues the E3 adapter on 270 Olist question/SQL pairs mixed with 1,000 Spider/BIRD examples (lr 1e-4, 2 epochs).
+1. Rebuild the pairs if the generator changed (`python data_prep/build_olist_pairs.py`), rebuild the package and upload
+   it as a **New Version** of the dataset.
+2. Import `kaggle_4_E7.ipynb`. Accelerator **GPU T4**, Internet **On**.
+3. Four inputs: the dataset (latest version), notebook 1's output, notebook 2's output (the E3 adapter) and notebook 3's
+   output (the E3 results to compare with).
+4. **Save Version → Save & Run All.** Output: `results.zip` and `turingsql-1.5b-e7/`.
+The frozen Olist test set is never used on Kaggle. Run E3 and E7 on it once, locally, with `--final`.
+
 ## 4. Back on the laptop
 1. Unzip `results.zip` into `D:\TuringSQL\results\`, then run:
    ```powershell

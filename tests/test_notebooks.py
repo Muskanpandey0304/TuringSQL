@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTEBOOKS = ["kaggle_1_prepare_bird.ipynb", "kaggle_2_train_E3.ipynb", "kaggle_3_merge_eval.ipynb"]
+NOTEBOOKS = ["kaggle_1_prepare_bird.ipynb", "kaggle_2_train_E3.ipynb", "kaggle_3_merge_eval.ipynb", "kaggle_4_E7.ipynb"]
 
 
 def _python_only(src: str) -> str:

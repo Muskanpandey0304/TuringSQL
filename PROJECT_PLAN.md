@@ -481,7 +481,8 @@ If behind schedule, cut in this order: E7, vLLM comparison, Autopilot study, pub
 | Fine-tune E3 on T4 | **Done** (1 seed, 1816 steps, 8.5 h). Spider 73.0% vs 64.4%, BIRD 24.4% vs 18.4% (both p < 0.001); Olist dev 25.0% vs 32.5% (n = 40, not significant). Second seed not run. Merged model verified (50/50 identical) | `notebooks/kaggle_2_train_E3.ipynb`, `kaggle_3_merge_eval.ipynb`, `results/RESULTS.md` |
 | Glossary retrieval (E5) | Retried after fine-tuning: BIRD with evidence 34.0% (+9.6 points over E3); Olist glossary 22.5% vs 25.0% (no gain, n = 40) | `results/E5_seed0_*` |
 | Schema pruning (E4) | Measured, deprioritised (BIRD schemas fit; pruning saves 12% at 97% recall) | lab notes |
-| Self-correction (E6), domain data (E7), INT8 (E8) | Not started | |
+| Domain data (E7) | **Data and notebook ready, run pending.** 300 Olist pairs (270 train, 30 val; 85 question families, every SQL executes, 30 spot-checked, 25 pairs overlapping dev/test dropped). Notebook continues the E3 adapter (lr 1e-4, 2 epochs) | `data_prep/build_olist_pairs.py`, `notebooks/kaggle_4_E7.ipynb` |
+| Self-correction (E6), INT8 (E8) | Not started | |
 | TuringServe serving of the merged model | **CPU correctness gate passed:** 10/10 greedy outputs identical to HF on Olist dev, same execution result (fp32, reference kernels). The plan's full gate (80 prompts, Triton kernels, T4) is still open | `scripts/serve_check.py`, `results/serve_check_cpu_olist-dev.json` |
 | TuringServe T4 benchmark | Workload export ready (`scripts/export_bench_prompts.py`); needs a Kaggle T4 session | |
 | Ask Olist app | Pipeline and Streamlit UI built and tested headlessly | `turingsql/ask.py`, `app/` |

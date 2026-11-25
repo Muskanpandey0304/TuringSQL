@@ -22,7 +22,8 @@ INCLUDE_DIRS = ["turingsql", "scripts", "data_prep"]
 INCLUDE_FILES = ["pyproject.toml", "requirements.txt", "requirements-train.txt", "LICENSE",
                  "data/olist/questions_dev.json", "data/olist/FROZEN.json", "data/olist/marts_manifest.json",
                  "data/olist/olist_marts.db", "data/olist/glossary.jsonl",
-                 "data/olist/definitions_retrieved_dev.json"]
+                 "data/olist/definitions_retrieved_dev.json",
+                 "data/olist/olist_train_pairs.jsonl", "data/olist/olist_val_pairs.jsonl"]
 PROCESSED_GLOBS = ["data/processed/*.jsonl", "data/processed/*.json"]
 DB_DIRS = ["data/spider/database", "data/bird/dev_databases"]
 

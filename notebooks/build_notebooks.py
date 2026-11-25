@@ -317,10 +317,118 @@ os.chdir("/kaggle/working")
 '''),
 ])
 
+E7 = nb([
+    ("markdown", """
+# TuringSQL 4/4: E7, continue the E3 adapter on 270 Olist pairs, merge and evaluate (T4)
+
+Experiment **E7** (PROJECT_PLAN.md section 6): does a little in-domain data close the Olist gap? The E3 LoRA adapter
+(trained on Spider + BIRD) is trained further on 270 generated Olist question/SQL pairs (`data_prep/build_olist_pairs.py`:
+every SQL executes, 1 in 10 spot-checked, pairs overlapping the dev/test questions dropped), mixed with 1,000
+Spider/BIRD examples so it does not forget them. lr 1e-4, 2 epochs, about 160 steps (under an hour).
+
+**Settings:** Accelerator **GPU T4**, Internet **On**.
+**Inputs (4):** the latest `turingsql-kaggle-v2` dataset (it must contain `olist_train_pairs.jsonl`),
+notebook 1's output (BIRD training data), notebook 2's output (the E3 adapter), and notebook 3's output
+(`Merge3rd`, the E3 results to compare with).
+
+The frozen Olist **test** set is never used here. The final test numbers for E3 and E7 are run once, locally.
+"""),
+    ("code", SETUP),
+    ("code", r"""
+os.environ["CUDA_VISIBLE_DEVICES"] = "0"
+!nvidia-smi
+!pip -q install "transformers>=4.45,<5" "peft>=0.13" "bitsandbytes>=0.44" "accelerate>=1.0" "sqlglot>=25" rank_bm25
+!pip -q uninstall -y torchao
+import torch; print(torch.__version__, torch.cuda.get_device_name(0))
+assert torch.cuda.is_available(), "no GPU: set the Accelerator to GPU T4"
+"""),
+    ("code", r"""
+import random
+BASE = "Qwen/Qwen2.5-Coder-1.5B-Instruct"
+OUT = "/kaggle/working/ckpt/E7_seed0"
+R = "/kaggle/working/results"
+os.makedirs(R, exist_ok=True)
+adapters = glob.glob("/kaggle/input/**/ckpt/E3_seed0/final_adapter/adapter_model.safetensors", recursive=True)
+assert adapters, "attach the output of notebook 2 (the E3 adapter)"
+E3_ADAPTER = os.path.dirname(adapters[0]); print("E3 adapter:", E3_ADAPTER)
+assert os.path.isfile("data/olist/olist_train_pairs.jsonl"), "upload the new version of the turingsql-kaggle dataset"
+
+# Replay data (Spider + BIRD) from notebook 1's output, picked by its report like notebook 2 does
+reports = glob.glob("/kaggle/input/**/data/processed/sft_report.json", recursive=True)
+with_bird = [r for r in reports if "bird-train" in json.load(open(r))["sources"]
+             and os.path.isfile(os.path.join(os.path.dirname(r), "sft_train.jsonl"))]
+assert with_bird, "attach the output of notebook 1"
+d = os.path.dirname(with_bird[0])
+replay = [l for l in open(os.path.join(d, "sft_train.jsonl"), encoding="utf-8")]
+val_replay = [l for l in open(os.path.join(d, "sft_val.jsonl"), encoding="utf-8")]
+rng = random.Random(0)
+olist = [l for l in open("data/olist/olist_train_pairs.jsonl", encoding="utf-8")]
+mix = olist + rng.sample(replay, 1000)
+rng.shuffle(mix)
+os.makedirs("data/processed", exist_ok=True)
+open("data/processed/sft_e7_train.jsonl", "w", encoding="utf-8").writelines(mix)
+open("data/processed/sft_e7_val.jsonl", "w", encoding="utf-8").writelines(
+    [l for l in open("data/olist/olist_val_pairs.jsonl", encoding="utf-8")] + val_replay[:100])
+print(len(olist), "Olist pairs +", len(mix) - len(olist), "replay examples")
+# E3 results to compare with (from notebook 3's output)
+for dd in glob.glob("/kaggle/input/**/results/E3_seed0_hf_*", recursive=True) + \
+          glob.glob("/kaggle/input/**/results/E5_seed0_glossary_hf_olist-dev", recursive=True):
+    if os.path.isfile(os.path.join(dd, "summary.json")) and not os.path.isdir(f"{R}/{os.path.basename(dd)}"):
+        shutil.copytree(dd, f"{R}/{os.path.basename(dd)}")
+print(sorted(os.listdir(R)))
+"""),
+    ("code", r"""
+# Train: continue the E3 adapter, lr 1e-4, 2 epochs. Checkpoints every 40 steps; best by validation loss.
+!python scripts/train.py --model {BASE} --train data/processed/sft_e7_train.jsonl --val data/processed/sft_e7_val.jsonl --out {OUT} --epochs 2 --lr 1e-4 --seed 0 --init-adapter {E3_ADAPTER} --save-steps 40 --eval-steps 40 --report-to none --max-hours 3
+meta = json.load(open(f"{OUT}/train_meta.json"))
+print(f"finished={meta['finished']}  step {meta['global_step']}/{meta['max_steps']}  best eval loss {meta['best_eval_loss']}")
+assert meta["finished"], "training did not finish"
+"""),
+    ("code", r"""
+FT = "/kaggle/working/turingsql-1.5b-e7"
+r = subprocess.run(f"python scripts/merge.py --adapter {OUT}/final_adapter --out {FT} --check-prompts data/processed/sft_e7_val.jsonl "
+                   "--n-check 50 --dtype float16 --device cuda", shell=True, capture_output=True, text=True)
+print(r.stdout[-1500:]); print(r.stderr[-2500:])
+assert glob.glob(f"{FT}/model*.safetensors"), "merge failed, see above"
+"""),
+    ("code", r"""
+FAILED = []
+def evaluate(tag, model, flags, ds):
+    run_id = f"{tag}_hf_{ds}"
+    if os.path.isfile(f"{R}/{run_id}/summary.json"):
+        print("skip (done):", run_id); return
+    cmd = (f"python scripts/evaluate.py --engine hf --model {model} --device cuda --dtype float16 "
+           f"--dataset {ds} {'--limit 500' if ds != 'olist-dev' else ''} {flags} --run-id {run_id} --out {R}")
+    r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    if r.returncode:
+        FAILED.append(run_id); print("FAILED:", run_id); print(r.stderr[-2500:])
+    else:
+        print(open(f"{R}/{run_id}/summary.md").read())
+
+for ds in ["olist-dev", "spider-dev", "bird-dev"]:
+    evaluate("E7_seed0", FT, "", ds)
+evaluate("E7_seed0_glossary", FT, "--definitions", "olist-dev")
+print("FAILED runs:", FAILED or "none")
+"""),
+    ("code", r"""
+for a, b in [("E3_seed0_hf_olist-dev", "E7_seed0_hf_olist-dev"), ("E3_seed0_hf_spider-dev", "E7_seed0_hf_spider-dev"),
+             ("E3_seed0_hf_bird-dev", "E7_seed0_hf_bird-dev"),
+             ("E5_seed0_glossary_hf_olist-dev", "E7_seed0_glossary_hf_olist-dev")]:
+    if os.path.isdir(f"{R}/{a}") and os.path.isdir(f"{R}/{b}"):
+        subprocess.run(f"python scripts/compare.py {R}/{a} {R}/{b}", shell=True); print()
+"""),
+    ("code", r"""
+os.chdir("/kaggle/working")
+!zip -qr results.zip results ckpt/E7_seed0/train_meta.json && ls -la results.zip
+!rm -rf ckpt/E7_seed0/checkpoint-* TuringSQL
+!du -sh /kaggle/working/* | cat
+"""),
+])
+
 
 def main() -> None:
     for name, book in (("kaggle_1_prepare_bird.ipynb", PREP), ("kaggle_2_train_E3.ipynb", TRAIN),
-                       ("kaggle_3_merge_eval.ipynb", EVAL)):
+                       ("kaggle_3_merge_eval.ipynb", EVAL), ("kaggle_4_E7.ipynb", E7)):
         (HERE / name).write_text(json.dumps(book, indent=1) + "\n", encoding="utf-8")
         print("wrote", HERE / name)
 

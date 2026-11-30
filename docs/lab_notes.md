@@ -194,3 +194,12 @@ any in BIRD dev; BIRD train has some, and those are currently dropped by the 2,0
 - **Learned:** the E7 dev gain did not repeat on unseen questions. Differences of this size cannot be resolved with
   40 or 80 questions.
 - **Open:** E0 base model on the test set.
+
+## 2026-11-30: frozen Olist test, base model (E0); app and safety fixes
+- **E0:** 31.2% [21.2, 41.2]; easy 80.0%, medium 22.2%, hard 13.0%, definition 0.0%; valid SQL 50.0%. 5,300 s.
+- **E3 vs E0:** 10 vs 4 questions right for only one model, p = 0.18. The gain is in medium questions only.
+- **Found in review:** a large `LIMIT` in model SQL got around the app's row cap (99,441 rows returned), and one
+  query could allocate hundreds of MB. Both fixed in `turingsql/safety.py` (see decision 31).
+- **CI:** added a scoring regression gate on the fixture database; the app tests no longer need the Olist data, and CI
+  downloads the tokenizer for the masking tests. Olist data tests are still skipped in CI.
+- **Grader behaviour noted while writing the gate:** the text '3' counts as equal to the number 3.

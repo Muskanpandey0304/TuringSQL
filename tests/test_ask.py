@@ -37,6 +37,15 @@ def test_ask_end_to_end(tiny_db):
     assert "### Definitions" in seen["prompt"] and ans.definitions
 
 
+@pytest.mark.parametrize("sql", [
+    "SELECT order_id FROM fact_orders",                     # no LIMIT: one is added
+    "SELECT order_id FROM fact_orders LIMIT 99999999",      # a large LIMIT must not get around the cap
+])
+def test_row_cap_cannot_be_bypassed(tiny_db, sql):
+    ans = AskOlist(tiny_db, lambda m: "", limit=2).ask("q", sql_override=sql)
+    assert ans.error is None and len(ans.rows) == 2 and ans.limited
+
+
 def test_ask_refuses_writes_and_reports_errors(tiny_db):
     app = AskOlist(tiny_db, lambda m: "DELETE FROM fact_orders")
     ans = app.ask("delete everything")

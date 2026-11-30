@@ -1,7 +1,7 @@
 """The "Ask Olist" pipeline behind the demo app (PROJECT_PLAN.md section 9).
 
     question -> glossary definitions -> prompt -> model (any OpenAI-compatible server, e.g. TuringServe)
-             -> SQL -> safety check -> read-only execution (LIMIT added) -> rows + a suggested chart
+             -> SQL -> safety check -> read-only execution (rows capped) -> rows + a suggested chart
 
 The model's SQL is always returned to the caller and shown; nothing runs that is not a single read-only query.
 """
@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from turingsql.prompt import build_messages, extract_sql
-from turingsql.safety import QueryTimeoutError, UnsafeSQLError, check_sql, connect_readonly
+from turingsql.safety import UnsafeSQLError, check_sql, fetch_readonly
 from turingsql.schema import serialize_schema
 
 DEFAULT_LIMIT = 1000
@@ -102,20 +102,14 @@ class AskOlist:
         except UnsafeSQLError as e:
             ans.error = f"not run: {e}"
             return ans
-        deadline = time.monotonic() + self.timeout_s
-        conn = connect_readonly(self.db_path)
         try:
-            conn.set_progress_handler(lambda: int(time.monotonic() > deadline), 10_000)
-            cur = conn.execute(sql)
-            ans.columns = [d[0] for d in cur.description or []]
-            ans.rows = [tuple(r) for r in cur.fetchall()]
-        except Exception as e:  # noqa: BLE001
-            if "interrupted" in str(e).lower():
-                e = QueryTimeoutError(f"query exceeded {self.timeout_s}s")
+            # one row more than the limit, to know whether a larger LIMIT in the query was cut off
+            ans.columns, rows = fetch_readonly(self.db_path, sql, self.timeout_s, max_rows=self.limit + 1)
+        except Exception as e:  # noqa: BLE001 - shown to the user, not raised
             ans.error = f"{type(e).__name__}: {e}"
             return ans
-        finally:
-            conn.close()
+        ans.limited = ans.limited or len(rows) > self.limit
+        ans.rows = rows[: self.limit]
         ans.timings["execution_s"] = time.perf_counter() - t0
         ans.chart = suggest_chart(ans.columns, ans.rows)
         return ans

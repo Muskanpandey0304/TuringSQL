@@ -28,12 +28,13 @@ model folder. Decoding is greedy, at most 256 new tokens. See `turingsql/prompt.
 | BIRD dev (500) | 18.4% | 16.6% | **24.4%** [20.6, 28.0] |
 | BIRD dev with evidence in the prompt (500) | | | **34.0%** [30.0, 38.2] |
 | Olist dev (40) | 32.5% | 17.5% | 25.0% [12.5, 40.0] |
-| Olist frozen test (80), fp32 on CPU | not run | not run | 38.8% [27.5, 48.8] |
+| Olist frozen test (80), fp32 on CPU | 31.2% [21.2, 41.2] | not run | 38.8% [27.5, 48.8] |
 
 Spider and BIRD gains over the base model are significant (exact McNemar, p = 0.0001 and 0.0003). All runs:
 [results/RESULTS.md](../results/RESULTS.md).
 
-On the Olist test set by level: easy 80.0% (20 questions), medium 44.4% (27), hard 13.0% (23), definition 0.0% (10).
+On the Olist test set the gain over the base model is not significant (p = 0.18). By level: easy 80.0%
+(20 questions), medium 44.4% (27), hard 13.0% (23), definition 0.0% (10).
 
 ## Variant: E7 (E3 plus Olist pairs)
 The E3 adapter trained further on 270 generated Olist question/SQL pairs mixed with 1,000 Spider/BIRD examples
@@ -50,8 +51,8 @@ None of these differences is significant, and E7's Olist dev gain did not hold u
 remains the main model.
 
 ## Limits
-- **No shown improvement on the Olist business questions.** On dev it scored 25.0% against 32.5% for the base model
-  (40 questions, within noise). The base model has not been run on the test set.
+- **No significant improvement on the Olist business questions.** It scored below the base model on dev (25.0% against
+  32.5%, 40 questions) and above it on test (38.8% against 31.2%, 80 questions); both differences are within noise.
 - **Hard and definition-dependent business questions mostly fail** (13.0% and 0.0% on the test set).
 - 24.4% on BIRD without evidence is low in absolute terms; about one answer in three on BIRD is not valid SQL.
 - One training seed, so run-to-run noise is not measured. The 500-question dev samples have intervals of about

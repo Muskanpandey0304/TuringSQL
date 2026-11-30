@@ -100,3 +100,10 @@ Why each choice was made, logged as the project is built. Newest at the bottom.
     runs share the same settings.
 30. **E3 stays the main model.** E7 was ahead on Olist dev and behind on test, and neither difference is significant.
     E7 is not retuned against the test set; any later model run on test must be reported as a further look at it.
+
+## 2026-11-30
+
+31. **Every model query has memory and result limits.** SQLite's heap is capped at 256 MB (`hard_heap_limit`, which is
+    process-wide), one result may hold at most 50 MB of text and blobs, and the app never shows more than its row limit
+    even if the query asks for more. A limit that covers all allocations was chosen over blocking function names, which
+    is easy to get around.

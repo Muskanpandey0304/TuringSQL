@@ -1,6 +1,12 @@
 import pytest
 
-from turingsql.safety import QueryTimeoutError, UnsafeSQLError, check_sql, execute_readonly
+from turingsql.safety import (
+    QueryTimeoutError,
+    ResultTooLargeError,
+    UnsafeSQLError,
+    check_sql,
+    execute_readonly,
+)
 
 
 @pytest.mark.parametrize("sql", [
@@ -49,6 +55,17 @@ def test_timeout(tiny_db):
     )
     with pytest.raises(QueryTimeoutError):
         execute_readonly(tiny_db, slow, timeout_s=0.2)
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT randomblob(400000000)",                          # one huge value
+    "SELECT printf('%.*c', 500000000, 'x')",
+    "SELECT randomblob(20000000) FROM fact_orders",          # several large values add up
+])
+def test_memory_hungry_queries_are_stopped(tiny_db, sql):
+    with pytest.raises(ResultTooLargeError):
+        execute_readonly(tiny_db, sql)
+    assert execute_readonly(tiny_db, "SELECT COUNT(*) FROM fact_orders") == [(3,)]   # still usable afterwards
 
 
 def test_unsafe_never_executes(tiny_db):

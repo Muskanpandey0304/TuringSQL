@@ -5,29 +5,30 @@ Fine-tune a small open model (Qwen2.5-Coder-1.5B) to turn plain-English business
 warehouse from my [Olist analysis](../HEHE/olist-revenue-leak-analysis).
 
 **Status: work in progress.** The E3 fine-tune (QLoRA on Spider + BIRD, Kaggle T4) and the E7 domain-data run are
-trained, merged and evaluated, including one run each on the frozen Olist test set. TuringServe matches Hugging Face
-output on a 10-question CPU check; the T4 serving benchmark, the base-model test run and the remaining experiments are
-still open. Every accuracy number below comes from a `results/<run>/summary.md` file; the McNemar p-values come from
+trained, merged and evaluated, and run once each on the frozen Olist test set, next to the base model. TuringServe matches Hugging Face
+output on a 10-question CPU check; the T4 serving benchmark and the remaining experiments are still open. Every accuracy number below comes from a `results/<run>/summary.md` file; the McNemar p-values come from
 `scripts/compare.py`.
 
 ## Results
 
 ### Frozen Olist test set (80 questions, one run per model)
 
-| Level | Questions | E3 fine-tuned | E7 (E3 + Olist pairs) |
-|---|---|---|---|
-| **All** | 80 | **38.8%** [27.5, 48.8] | **33.8%** [23.8, 43.8] |
-| Easy | 20 | 80.0% | 85.0% |
-| Medium | 27 | 44.4% | 25.9% |
-| Hard | 23 | 13.0% | 4.3% |
-| Definition | 10 | 0.0% | 20.0% |
-| Valid SQL | 80 | 71.2% | 71.2% |
+| Level | Questions | E0 base, zero-shot | E3 fine-tuned | E7 (E3 + Olist pairs) |
+|---|---|---|---|---|
+| **All** | 80 | **31.2%** [21.2, 41.2] | **38.8%** [27.5, 48.8] | **33.8%** [23.8, 43.8] |
+| Easy | 20 | 80.0% | 80.0% | 85.0% |
+| Medium | 27 | 22.2% | 44.4% | 25.9% |
+| Hard | 23 | 13.0% | 13.0% | 4.3% |
+| Definition | 10 | 0.0% | 0.0% | 20.0% |
+| Valid SQL | 80 | 50.0% | 71.2% | 71.2% |
 
-- **E7 is not shown to be better or worse than E3:** E3 alone answered 10 questions correctly and E7 alone 6 (exact
-  McNemar p = 0.45).
-- **The base model has not been run on the test set**, so these numbers do not show whether fine-tuning helps on Olist.
-- Both runs: greedy decoding, fp32 on a laptop CPU. The dev and public-benchmark runs below used fp16 on a Kaggle T4.
-- Hard and definition questions are the main weakness of both models.
+- **E3 is 7.5 points above the base model, but this is not significant:** E3 alone answered 10 questions correctly and
+  the base model alone 4 (exact McNemar p = 0.18). 80 questions are too few to confirm a gap of this size.
+- **Fine-tuning made more of the SQL run** (valid SQL 50.0% to 71.2%).
+- **E7 is not shown to differ from E3** (p = 0.45) **or from the base model** (p = 0.82).
+- All three runs: greedy decoding, fp32 on a laptop CPU. The dev and public-benchmark runs below used fp16 on a Kaggle
+  T4.
+- Hard and definition questions are the main weakness of all three models.
 
 ### Fine-tuning works on the public benchmarks (E3, 500-question samples of the dev sets, greedy, fp16)
 

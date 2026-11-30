@@ -5,10 +5,14 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "app" / "streamlit_app.py"
-DB = ROOT / "data" / "olist" / "olist_marts.db"
 
 st_testing = pytest.importorskip("streamlit.testing.v1")
-pytestmark = pytest.mark.skipif(not DB.is_file(), reason="needs data/olist/olist_marts.db")
+
+
+@pytest.fixture(autouse=True)
+def small_database(tiny_db, monkeypatch):
+    """The page only needs some database to start, so these tests run without the Olist data (e.g. in CI)."""
+    monkeypatch.setenv("ASK_OLIST_DB", str(tiny_db))
 
 
 def test_page_renders_without_question():

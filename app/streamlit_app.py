@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -65,7 +66,7 @@ st.title("Ask Olist")
 st.write("Ask a question about 100,000 Brazilian marketplace orders (2016-2018). "
          "The model writes SQL; you see the SQL, the definitions it used, and the result.")
 
-db = OLIST_DIR / "olist_marts.db"
+db = Path(os.environ.get("ASK_OLIST_DB") or OLIST_DIR / "olist_marts.db")
 if not db.is_file():
     st.error("data/olist/olist_marts.db not found: run `python data_prep/build_olist_marts.py` first.")
     st.stop()

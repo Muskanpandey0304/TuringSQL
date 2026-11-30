@@ -482,7 +482,7 @@ If behind schedule, cut in this order: E7, vLLM comparison, Autopilot study, pub
 | Glossary retrieval (E5) | Retried after fine-tuning: BIRD with evidence 34.0% (+9.6 points over E3); Olist glossary 22.5% vs 25.0% (no gain, n = 40) | `results/E5_seed0_*` |
 | Schema pruning (E4) | Measured, deprioritised (BIRD schemas fit; pruning saves 12% at 97% recall) | lab notes |
 | Domain data (E7) | **Done.** Olist dev 37.5% vs 25.0% for E3 (+12.5 points, p = 0.125, n = 40), all from medium questions; Spider +0.6, BIRD -2.0. None significant. The dev gain did not hold up on test (below) | `results/E7_seed0_*`, `data_prep/build_olist_pairs.py` |
-| Final Olist test (80 questions) | **E3 and E7 done, once each:** E3 38.8%, E7 33.8% (exact McNemar p = 0.45). Base model (E0) not yet run on test | `results/E3_seed0_hf_olist-test`, `results/E7_seed0_hf_olist-test` |
+| Final Olist test (80 questions) | **E0, E3 and E7 done, once each:** 31.2%, 38.8%, 33.8%. E3 vs E0 p = 0.18, E3 vs E7 p = 0.45 (exact McNemar): E3 is ahead but not significantly | `results/*_olist-test` |
 | Self-correction (E6), INT8 (E8) | Not started | |
 | TuringServe serving of the merged model | **CPU correctness gate passed:** 10/10 greedy outputs identical to HF on Olist dev, same execution result (fp32, reference kernels). The plan's full gate (80 prompts, Triton kernels, T4) is still open | `scripts/serve_check.py`, `results/serve_check_cpu_olist-dev.json` |
 | TuringServe T4 benchmark | Workload export ready (`scripts/export_bench_prompts.py`); needs a Kaggle T4 session | |

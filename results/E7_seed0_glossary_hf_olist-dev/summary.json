@@ -1,0 +1,85 @@
+{
+  "config": {
+    "run_id": "E7_seed0_glossary_hf_olist-dev",
+    "model": "/kaggle/working/turingsql-1.5b-e7",
+    "engine": "hf",
+    "dataset": "olist-dev",
+    "max_tokens": 256,
+    "concurrency": 1,
+    "n_sample_rows": 2,
+    "use_definitions": true,
+    "n_shots": 0,
+    "notes": "",
+    "extra": {
+      "limit": null,
+      "n_examples": 40
+    }
+  },
+  "prompt_version": "v1",
+  "created_utc": "2026-11-25T14:01:22Z",
+  "git_commit": null,
+  "platform": "Linux x86_64 py3.13.16",
+  "ex_strict": {
+    "n": 40,
+    "acc": 0.375,
+    "ci95": [
+      0.225,
+      0.525
+    ]
+  },
+  "ex_relaxed": {
+    "n": 40,
+    "acc": 0.375,
+    "ci95": [
+      0.225,
+      0.525
+    ]
+  },
+  "valid_sql_rate": 0.75,
+  "by_level": {
+    "definition": {
+      "n": 5,
+      "acc": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "easy": {
+      "n": 10,
+      "acc": 0.8,
+      "ci95": [
+        0.5,
+        1.0
+      ]
+    },
+    "hard": {
+      "n": 12,
+      "acc": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "medium": {
+      "n": 13,
+      "acc": 0.5385,
+      "ci95": [
+        0.3077,
+        0.7692
+      ]
+    }
+  },
+  "errors": {
+    "exec_error": 9,
+    "timeout": 1
+  },
+  "latency_s": {
+    "mean": 2.121,
+    "p50": 1.863,
+    "p95": 4.272
+  },
+  "wall_s": 97.0,
+  "mean_prompt_tokens": 1752.1,
+  "cached_token_share": null
+}

@@ -28,13 +28,31 @@ model folder. Decoding is greedy, at most 256 new tokens. See `turingsql/prompt.
 | BIRD dev (500) | 18.4% | 16.6% | **24.4%** [20.6, 28.0] |
 | BIRD dev with evidence in the prompt (500) | | | **34.0%** [30.0, 38.2] |
 | Olist dev (40) | 32.5% | 17.5% | 25.0% [12.5, 40.0] |
+| Olist frozen test (80), fp32 on CPU | not run | not run | 38.8% [27.5, 48.8] |
 
 Spider and BIRD gains over the base model are significant (exact McNemar, p = 0.0001 and 0.0003). All runs:
 [results/RESULTS.md](../results/RESULTS.md).
 
+On the Olist test set by level: easy 80.0% (20 questions), medium 44.4% (27), hard 13.0% (23), definition 0.0% (10).
+
+## Variant: E7 (E3 plus Olist pairs)
+The E3 adapter trained further on 270 generated Olist question/SQL pairs mixed with 1,000 Spider/BIRD examples
+(lr 1e-4, 2 epochs; the saved checkpoint is step 80, after the first epoch). Built by `notebooks/kaggle_4_E7.ipynb`.
+
+| Dataset | E3 | E7 | Exact McNemar |
+|---|---|---|---|
+| Spider dev (500) | 73.0% | 73.6% | p = 0.79 |
+| BIRD dev (500) | 24.4% | 22.4% | p = 0.19 |
+| Olist dev (40) | 25.0% | 37.5% | p = 0.125 |
+| Olist frozen test (80) | **38.8%** | 33.8% | p = 0.45 |
+
+None of these differences is significant, and E7's Olist dev gain did not hold up on the test set. E3 therefore
+remains the main model.
+
 ## Limits
-- **It did not improve on the Olist business questions** (25.0% vs 32.5% for the base model; 40 questions, so the
-  difference is within noise). Spider and BIRD training alone did not transfer to that warehouse.
+- **No shown improvement on the Olist business questions.** On dev it scored 25.0% against 32.5% for the base model
+  (40 questions, within noise). The base model has not been run on the test set.
+- **Hard and definition-dependent business questions mostly fail** (13.0% and 0.0% on the test set).
 - 24.4% on BIRD without evidence is low in absolute terms; about one answer in three on BIRD is not valid SQL.
 - One training seed, so run-to-run noise is not measured. The 500-question dev samples have intervals of about
   plus or minus 4 points.
@@ -42,4 +60,9 @@ Spider and BIRD gains over the base model are significant (exact McNemar, p = 0.
 - Intended for research and learning, not for unreviewed use on production data.
 
 ## Licences
-Base model and training data keep their own licences (Qwen2.5-Coder, Spider, BIRD). Check them before reuse.
+- Base model Qwen2.5-Coder-1.5B-Instruct: Apache-2.0.
+- Training data Spider and BIRD: CC BY-SA 4.0.
+- E7 also trains on pairs built from the Olist dataset, which has its own licence on Kaggle.
+- The weights are not published, and no release licence has been chosen. The project plan calls for one compatible
+  with the CC BY-SA training data. Check all of these licences before reuse or release.
+- The code in this repository is MIT.

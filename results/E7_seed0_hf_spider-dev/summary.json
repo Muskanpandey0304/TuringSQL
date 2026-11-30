@@ -1,0 +1,60 @@
+{
+  "config": {
+    "run_id": "E7_seed0_hf_spider-dev",
+    "model": "/kaggle/working/turingsql-1.5b-e7",
+    "engine": "hf",
+    "dataset": "spider-dev",
+    "max_tokens": 256,
+    "concurrency": 1,
+    "n_sample_rows": 2,
+    "use_definitions": false,
+    "n_shots": 0,
+    "notes": "",
+    "extra": {
+      "limit": 500,
+      "n_examples": 500
+    }
+  },
+  "prompt_version": "v1",
+  "created_utc": "2026-11-25T13:40:17Z",
+  "git_commit": null,
+  "platform": "Linux x86_64 py3.13.16",
+  "ex_strict": {
+    "n": 500,
+    "acc": 0.736,
+    "ci95": [
+      0.698,
+      0.774
+    ]
+  },
+  "ex_relaxed": {
+    "n": 500,
+    "acc": 0.738,
+    "ci95": [
+      0.7,
+      0.776
+    ]
+  },
+  "valid_sql_rate": 0.88,
+  "by_level": {
+    "all": {
+      "n": 500,
+      "acc": 0.736,
+      "ci95": [
+        0.698,
+        0.774
+      ]
+    }
+  },
+  "errors": {
+    "exec_error": 60
+  },
+  "latency_s": {
+    "mean": 1.084,
+    "p50": 0.827,
+    "p95": 2.416
+  },
+  "wall_s": 546.6,
+  "mean_prompt_tokens": 498.8,
+  "cached_token_share": null
+}

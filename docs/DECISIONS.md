@@ -86,3 +86,17 @@ Why each choice was made, logged as the project is built. Newest at the bottom.
 26. **E4 (schema pruning) is deprioritised**, based on measurement (lab notes, "Schema pruning"): every BIRD dev
     schema fits in 3,014 tokens, and BM25 table pruning only saves about 12% of the text at 97% recall. The code
     and the recall script stay, for databases larger than these benchmarks.
+
+## 2026-11-25
+
+27. **E7 pairs come from hand-written question families filled with database values, not from a larger model** (a
+    change from the plan). 85 families give 270 training and 30 validation pairs; every SQL must execute and return
+    rows, pairs overlapping dev or test are dropped, and 1 in 10 is written to a review file. Known weakness: the
+    families were designed after reading the dev question style.
+28. **E7 continues the E3 adapter** (lr 1e-4, 2 epochs) on the Olist pairs plus 1,000 random Spider/BIRD examples,
+    to limit forgetting. The best checkpoint by validation loss is kept.
+29. **Final test numbers: one run per model, on the laptop CPU in fp32.** The test split never goes to Kaggle
+    (decision 22). The dev runs used fp16 on a T4, so dev and test differ in hardware and precision; E3 and E7 test
+    runs share the same settings.
+30. **E3 stays the main model.** E7 was ahead on Olist dev and behind on test, and neither difference is significant.
+    E7 is not retuned against the test set; any later model run on test must be reported as a further look at it.

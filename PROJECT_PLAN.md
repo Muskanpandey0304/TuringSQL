@@ -466,7 +466,7 @@ If behind schedule, cut in this order: E7, vLLM comparison, Autopilot study, pub
 
 ---
 
-## 16. Progress (updated 2026-11-24)
+## 16. Progress (updated 2026-11-30)
 
 | Phase | State | Evidence |
 |---|---|---|
@@ -476,12 +476,13 @@ If behind schedule, cut in this order: E7, vLLM comparison, Autopilot study, pub
 | Evaluation harness (execution accuracy, CIs, McNemar) | **Done** | `turingsql/eval/`, grader checked on the benchmark itself |
 | Baselines | **Done.** E0 0.5B and 1.5B on CPU (22.5%, 32.5% Olist dev); E0 and E1 1.5B on Spider, BIRD and Olist on Kaggle | `results/RESULTS.md` |
 | Spider prep | **Done** | `data/processed/prep_report_spider-*.json` |
-| BIRD prep | dev **done** (1,512 kept); train runs in Kaggle notebook 1 | `docs/KAGGLE.md` |
+| BIRD prep | **Done.** dev 1,512 kept; train 7,254 used (Kaggle notebook 1; 1,625 dropped as longer than 2,048 tokens) | `docs/lab_notes.md` |
 | Training / merge pipeline | **Built and smoke-tested on CPU** (train -> merge -> TuringServe, outputs identical) | lab notes |
 | Fine-tune E3 on T4 | **Done** (1 seed, 1816 steps, 8.5 h). Spider 73.0% vs 64.4%, BIRD 24.4% vs 18.4% (both p < 0.001); Olist dev 25.0% vs 32.5% (n = 40, not significant). Second seed not run. Merged model verified (50/50 identical) | `notebooks/kaggle_2_train_E3.ipynb`, `kaggle_3_merge_eval.ipynb`, `results/RESULTS.md` |
 | Glossary retrieval (E5) | Retried after fine-tuning: BIRD with evidence 34.0% (+9.6 points over E3); Olist glossary 22.5% vs 25.0% (no gain, n = 40) | `results/E5_seed0_*` |
 | Schema pruning (E4) | Measured, deprioritised (BIRD schemas fit; pruning saves 12% at 97% recall) | lab notes |
-| Domain data (E7) | **Data and notebook ready, run pending.** 300 Olist pairs (270 train, 30 val; 85 question families, every SQL executes, 30 spot-checked, 25 pairs overlapping dev/test dropped). Notebook continues the E3 adapter (lr 1e-4, 2 epochs) | `data_prep/build_olist_pairs.py`, `notebooks/kaggle_4_E7.ipynb` |
+| Domain data (E7) | **Done.** Olist dev 37.5% vs 25.0% for E3 (+12.5 points, p = 0.125, n = 40), all from medium questions; Spider +0.6, BIRD -2.0. None significant. The dev gain did not hold up on test (below) | `results/E7_seed0_*`, `data_prep/build_olist_pairs.py` |
+| Final Olist test (80 questions) | **E3 and E7 done, once each:** E3 38.8%, E7 33.8% (exact McNemar p = 0.45). Base model (E0) not yet run on test | `results/E3_seed0_hf_olist-test`, `results/E7_seed0_hf_olist-test` |
 | Self-correction (E6), INT8 (E8) | Not started | |
 | TuringServe serving of the merged model | **CPU correctness gate passed:** 10/10 greedy outputs identical to HF on Olist dev, same execution result (fp32, reference kernels). The plan's full gate (80 prompts, Triton kernels, T4) is still open | `scripts/serve_check.py`, `results/serve_check_cpu_olist-dev.json` |
 | TuringServe T4 benchmark | Workload export ready (`scripts/export_bench_prompts.py`); needs a Kaggle T4 session | |

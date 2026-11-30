@@ -4,11 +4,30 @@ Fine-tune a small open model (Qwen2.5-Coder-1.5B) to turn plain-English business
 **running** the SQL, serve it on my own inference engine [TuringServe](../TuringServe), and point it at the data
 warehouse from my [Olist analysis](../HEHE/olist-revenue-leak-analysis).
 
-**Status: work in progress.** The E3 fine-tune (QLoRA on Spider + BIRD, Kaggle T4) is trained, merged and evaluated.
-Serving it on TuringServe and the remaining experiments come next ([docs/KAGGLE.md](docs/KAGGLE.md)). Every number
-below comes from a committed `results/<run>/summary.md`.
+**Status: work in progress.** The E3 fine-tune (QLoRA on Spider + BIRD, Kaggle T4) and the E7 domain-data run are
+trained, merged and evaluated, including one run each on the frozen Olist test set. TuringServe matches Hugging Face
+output on a 10-question CPU check; the T4 serving benchmark, the base-model test run and the remaining experiments are
+still open. Every accuracy number below comes from a `results/<run>/summary.md` file; the McNemar p-values come from
+`scripts/compare.py`.
 
 ## Results
+
+### Frozen Olist test set (80 questions, one run per model)
+
+| Level | Questions | E3 fine-tuned | E7 (E3 + Olist pairs) |
+|---|---|---|---|
+| **All** | 80 | **38.8%** [27.5, 48.8] | **33.8%** [23.8, 43.8] |
+| Easy | 20 | 80.0% | 85.0% |
+| Medium | 27 | 44.4% | 25.9% |
+| Hard | 23 | 13.0% | 4.3% |
+| Definition | 10 | 0.0% | 20.0% |
+| Valid SQL | 80 | 71.2% | 71.2% |
+
+- **E7 is not shown to be better or worse than E3:** E3 alone answered 10 questions correctly and E7 alone 6 (exact
+  McNemar p = 0.45).
+- **The base model has not been run on the test set**, so these numbers do not show whether fine-tuning helps on Olist.
+- Both runs: greedy decoding, fp32 on a laptop CPU. The dev and public-benchmark runs below used fp16 on a Kaggle T4.
+- Hard and definition questions are the main weakness of both models.
 
 ### Fine-tuning works on the public benchmarks (E3, 500-question samples of the dev sets, greedy, fp16)
 
@@ -21,10 +40,28 @@ below comes from a committed `results/<run>/summary.md`.
 - Few-shot prompting does not help the base model; fine-tuning does. The share of SQL that runs rose too (Spider
   82.6% to 89.6%, BIRD 60.6% to 66.0%).
 - **BIRD with its evidence hint in the prompt (E5):** 34.0% [30.0, 38.2], +9.6 points over E3 (p < 0.0001).
-- **Olist did not improve** (E3 25.0%, E3 + glossary 22.5%). With 40 questions every difference is within noise, so
-  this is not evidence of harm, but fine-tuning on Spider + BIRD alone clearly did not transfer to the business
-  warehouse. Closing that gap is what E7 (a little domain data) is for.
+- **Olist dev did not improve** (E3 25.0%, E3 + glossary 22.5%, base 32.5%). With 40 questions these differences are
+  within noise, so this is not evidence of harm, but it shows no transfer from Spider + BIRD to the business warehouse.
+  E7 tested whether a little domain data helps.
 - Merge check: 50/50 greedy outputs identical before and after merging the adapter.
+
+### E7: does a little domain data help? (E3 adapter + 270 generated Olist pairs, dev sets)
+
+| Dataset | E3 | **E7** | Change (exact McNemar) |
+|---|---|---|---|
+| Olist dev (40) | 25.0% [12.5, 40.0] | **37.5%** [22.5, 52.5] | +12.5 points, p = 0.125 (6 questions gained, 1 lost) |
+| Olist dev + glossary (40) | 22.5% | **37.5%** | +15.0 points, p = 0.146 |
+| Spider dev (500) | 73.0% | 73.6% | +0.6 points, p = 0.79 (unchanged) |
+| BIRD dev (500) | 24.4% | 22.4% | -2.0 points, p = 0.19 (not significant; possible slight forgetting) |
+
+- The Olist gain is a **direction, not a proven effect**: 40 questions are too few for p < 0.05. It comes entirely from
+  the medium questions (15% to 54%). Hard and definition questions are still 0%, so 270 pairs did not teach the
+  business definitions or multi-step SQL. The glossary adds nothing on top of E7 (37.5% with and without).
+- Validation loss was lowest after epoch 1 (step 80, 0.260) and rose to 0.290 by epoch 2, so the second epoch
+  overfit the 270 pairs; the saved model is the step-80 checkpoint.
+- **The dev gain did not hold up on the frozen test set** (33.8% for E7 against 38.8% for E3; medium questions fell
+  from 44.4% to 25.9%). The pair families were designed after reading the dev question style, which may have made the
+  dev result optimistic; chance on small samples is another possible cause. These runs cannot separate the two.
 
 ### Olist dev baselines run through TuringServe (40 questions)
 

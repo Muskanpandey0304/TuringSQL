@@ -1,0 +1,85 @@
+{
+  "config": {
+    "run_id": "E3_seed0_hf_olist-test",
+    "model": "models/turingsql-1.5b",
+    "engine": "hf",
+    "dataset": "olist-test",
+    "max_tokens": 256,
+    "concurrency": 1,
+    "n_sample_rows": 2,
+    "use_definitions": false,
+    "n_shots": 0,
+    "notes": "",
+    "extra": {
+      "limit": null,
+      "n_examples": 80
+    }
+  },
+  "prompt_version": "v1",
+  "created_utc": "2026-11-25T16:07:44Z",
+  "git_commit": "4fc0968",
+  "platform": "Windows AMD64 py3.10.11",
+  "ex_strict": {
+    "n": 80,
+    "acc": 0.3875,
+    "ci95": [
+      0.275,
+      0.4875
+    ]
+  },
+  "ex_relaxed": {
+    "n": 80,
+    "acc": 0.3875,
+    "ci95": [
+      0.275,
+      0.4875
+    ]
+  },
+  "valid_sql_rate": 0.7125,
+  "by_level": {
+    "definition": {
+      "n": 10,
+      "acc": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "easy": {
+      "n": 20,
+      "acc": 0.8,
+      "ci95": [
+        0.6,
+        0.95
+      ]
+    },
+    "hard": {
+      "n": 23,
+      "acc": 0.1304,
+      "ci95": [
+        0.0,
+        0.3043
+      ]
+    },
+    "medium": {
+      "n": 27,
+      "acc": 0.4444,
+      "ci95": [
+        0.2593,
+        0.6296
+      ]
+    }
+  },
+  "errors": {
+    "exec_error": 21,
+    "too_many_rows": 2
+  },
+  "latency_s": {
+    "mean": 58.002,
+    "p50": 58.565,
+    "p95": 86.45
+  },
+  "wall_s": 4664.3,
+  "mean_prompt_tokens": 1716.6,
+  "cached_token_share": null
+}

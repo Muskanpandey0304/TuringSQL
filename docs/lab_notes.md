@@ -165,3 +165,32 @@ any in BIRD dev; BIRD train has some, and those are currently dropped by the 2,0
   longer max length could recover them.
 - **Expected training:** 2 epochs × 14,516 / 16 ≈ 1,815 optimiser steps. To be checked against the smoke run's
   s/step.
+
+## 2026-11-25: E3 trained, merged and evaluated (Kaggle T4)
+- **Training (notebook 2):** 2 epochs, 1,816 steps, 8.5 h, seed 0. Final train loss 0.123, best validation loss 0.339.
+- **Failure 1, merge:** `ImportError` from an old `torchao` (0.10) shipped by Kaggle, incompatible with the new `peft`.
+  Fix: the notebooks uninstall `torchao`.
+- **Failure 2, BIRD evaluation:** a backslash-escaped quote in model SQL raised sqlglot `TokenError` and lost the run.
+  Fix: `check_sql` treats any sqlglot error as a wrong answer; regression test added.
+- **Notebook 3** merged the saved adapter (50/50 greedy outputs identical) and ran the evaluations.
+- **E3 vs E0:** Spider 73.0% vs 64.4% (p = 0.0001), BIRD 24.4% vs 18.4% (p = 0.0003), Olist dev 25.0% vs 32.5%
+  (p = 0.45). E5: BIRD with evidence 34.0%; Olist with glossary 22.5%.
+
+## 2026-11-25: serving check on the merged model (laptop CPU)
+- `scripts/serve_check.py`: TuringServe and HF greedy outputs identical on 10/10 Olist dev questions, same execution
+  result (fp32, reference kernels). The 80-prompt gate with Triton kernels on a T4 is still open.
+
+## 2026-11-25: E7, Olist pairs on top of E3 (Kaggle T4, notebook 4)
+- **Failure:** the first run had Accelerator set to None. Rerun with GPU T4 succeeded.
+- **Training:** validation loss lowest at step 80 (0.260), 0.290 by the end of epoch 2; step 80 kept.
+- **Dev:** Olist 37.5% vs 25.0% (p = 0.125; medium 15.4% to 53.8%), Olist + glossary 37.5%, Spider 73.6% vs 73.0%
+  (p = 0.79), BIRD 22.4% vs 24.4% (p = 0.19).
+
+## 2026-11-25 to 26: frozen Olist test, E3 and E7 (laptop CPU, fp32)
+`results/E3_seed0_hf_olist-test/`, `results/E7_seed0_hf_olist-test/`
+- **E3:** 38.8% [27.5, 48.8]; easy 80.0%, medium 44.4%, hard 13.0%, definition 0.0%. 4,664 s.
+- **E7:** 33.8% [23.8, 43.8]; easy 85.0%, medium 25.9%, hard 4.3%, definition 20.0%. 4,289 s.
+- **E3 vs E7:** 10 vs 6 questions right for only one model, exact McNemar p = 0.45.
+- **Learned:** the E7 dev gain did not repeat on unseen questions. Differences of this size cannot be resolved with
+  40 or 80 questions.
+- **Open:** E0 base model on the test set.

@@ -71,6 +71,10 @@ def main() -> int:
     ap.add_argument("--limit", type=int, help="evaluate a fixed random subset of N examples (seed 0)")
     ap.add_argument("--concurrency", type=int, default=1)
     ap.add_argument("--max-tokens", type=int, default=256)
+    ap.add_argument("--schema-notes", choices=["types", "keys", "full"],
+                    help="Olist only: correct column types, then keys, then descriptions "
+                         "(data/olist/schema_notes.json)")
+    ap.add_argument("--repair", type=int, default=0, help="retries when the SQL fails to run")
     ap.add_argument("--n-sample-rows", type=int, default=2)
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--dtype", default="float32")
@@ -78,6 +82,8 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "results")
     args = ap.parse_args()
 
+    if args.schema_notes and not args.dataset.startswith("olist-"):
+        ap.error("--schema-notes only describes the Olist database")
     examples = load_dataset(args.dataset, args.final, args.definitions)
     if args.limit and args.limit < len(examples):
         examples = sorted(random.Random(0).sample(examples, args.limit), key=lambda e: str(e["id"]))
@@ -98,7 +104,8 @@ def main() -> int:
     cfg = RunConfig(run_id=args.run_id, model=args.model, engine=args.engine, dataset=args.dataset,
                     max_tokens=args.max_tokens, concurrency=args.concurrency,
                     n_sample_rows=args.n_sample_rows, use_definitions=args.definitions, n_shots=args.shots,
-                    notes=args.notes,
+                    notes=args.notes, max_repairs=args.repair, schema_notes=args.schema_notes or "",
+                    schema_notes_path=str(OLIST_DIR / "schema_notes.json") if args.schema_notes else "",
                     extra={"limit": args.limit, "n_examples": len(examples)})
     summary = run(examples, gen, cfg, args.out)
     print((args.out / args.run_id / "summary.md").read_text(encoding="utf-8"))

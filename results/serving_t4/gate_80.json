@@ -1,0 +1,808 @@
+{
+  "model": "turingsql-1.5b",
+  "n": 80,
+  "identical": 80,
+  "same_ex": 80,
+  "rows": [
+    {
+      "id": "E03",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.5,
+      "hf_s": 1.6,
+      "ts_sql": "SELECT count(DISTINCT customer_unique_id) FROM fact_orders",
+      "hf_sql": "SELECT count(DISTINCT customer_unique_id) FROM fact_orders"
+    },
+    {
+      "id": "E04",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.2,
+      "hf_s": 0.8,
+      "ts_sql": "SELECT count(*) FROM dim_seller",
+      "hf_sql": "SELECT count(*) FROM dim_seller"
+    },
+    {
+      "id": "E07",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.3,
+      "hf_s": 1.1,
+      "ts_sql": "SELECT avg(review_score) FROM fact_orders WHERE review_score IS NOT NULL",
+      "hf_sql": "SELECT avg(review_score) FROM fact_orders WHERE review_score IS NOT NULL"
+    },
+    {
+      "id": "E09",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.2,
+      "hf_s": 0.9,
+      "ts_sql": "SELECT max(freight_total) FROM fact_orders",
+      "hf_sql": "SELECT max(freight_total) FROM fact_orders"
+    },
+    {
+      "id": "E11",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.3,
+      "hf_s": 1.2,
+      "ts_sql": "SELECT COUNT(seller_id) FROM dim_seller WHERE state = 'RJ'",
+      "hf_sql": "SELECT COUNT(seller_id) FROM dim_seller WHERE state = 'RJ'"
+    },
+    {
+      "id": "E17",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.2,
+      "hf_s": 1.0,
+      "ts_sql": "SELECT count(*) FROM fact_orders WHERE n_items > 5",
+      "hf_sql": "SELECT count(*) FROM fact_orders WHERE n_items > 5"
+    },
+    {
+      "id": "E18",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.7,
+      "hf_s": 2.2,
+      "ts_sql": "SELECT COUNT(T1.customer_unique_id) FROM rfm_segments AS T1 INNER JOIN fact_orders AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.segment = 'Repeat - active'",
+      "hf_sql": "SELECT COUNT(T1.customer_unique_id) FROM rfm_segments AS T1 INNER JOIN fact_orders AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.segment = 'Repeat - active'"
+    },
+    {
+      "id": "E19",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.2,
+      "hf_s": 0.9,
+      "ts_sql": "SELECT max(items_price) FROM fact_orders",
+      "hf_sql": "SELECT max(items_price) FROM fact_orders"
+    },
+    {
+      "id": "E24",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.3,
+      "hf_s": 1.3,
+      "ts_sql": "SELECT city , COUNT(*) FROM dim_customer GROUP BY city ORDER BY COUNT(*) DESC LIMIT 1",
+      "hf_sql": "SELECT city , COUNT(*) FROM dim_customer GROUP BY city ORDER BY COUNT(*) DESC LIMIT 1"
+    },
+    {
+      "id": "E25",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.4,
+      "hf_s": 1.3,
+      "ts_sql": "SELECT COUNT(*) FROM fact_orders WHERE order_status = 'delivered' AND estimated_days > 30",
+      "hf_sql": "SELECT COUNT(*) FROM fact_orders WHERE order_status = 'delivered' AND estimated_days > 30"
+    },
+    {
+      "id": "M03",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.0,
+      "hf_s": 2.8,
+      "ts_sql": "SELECT T2.category , SUM(T1.price) FROM fact_order_items AS T1 JOIN dim_product AS T2 ON T1.product_id = T2.product_id WHERE T1.order_status = 'delivered' GROUP BY T2.category ORDER BY SUM(T1.price) DESC LIMIT 10",
+      "hf_sql": "SELECT T2.category , SUM(T1.price) FROM fact_order_items AS T1 JOIN dim_product AS T2 ON T1.product_id = T2.product_id WHERE T1.order_status = 'delivered' GROUP BY T2.category ORDER BY SUM(T1.price) DESC LIMIT 10"
+    },
+    {
+      "id": "M04",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.4,
+      "hf_s": 1.4,
+      "ts_sql": "SELECT state , COUNT(*) FROM dim_seller GROUP BY state HAVING COUNT(*) > 100",
+      "hf_sql": "SELECT state , COUNT(*) FROM dim_seller GROUP BY state HAVING COUNT(*) > 100"
+    },
+    {
+      "id": "M06",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 2.4,
+      "hf_s": 6.3,
+      "ts_sql": "SELECT T1.customer_state, CAST(SUM(CASE WHEN T2.is_delivered = '1' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(T1.customer_state) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T1.customer_state IN ( SELECT customer_state FROM fact_orders WHERE is_delivered = '1' GROUP BY customer_state HAVING COUNT(*) >= 1000 ) ORDER BY CAST(SUM(CASE WHEN T2.is_delivered = '1' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(T1.customer_state) DESC LIMIT 5",
+      "hf_sql": "SELECT T1.customer_state, CAST(SUM(CASE WHEN T2.is_delivered = '1' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(T1.customer_state) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T1.customer_state IN ( SELECT customer_state FROM fact_orders WHERE is_delivered = '1' GROUP BY customer_state HAVING COUNT(*) >= 1000 ) ORDER BY CAST(SUM(CASE WHEN T2.is_delivered = '1' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(T1.customer_state) DESC LIMIT 5"
+    },
+    {
+      "id": "M07",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.4,
+      "hf_s": 1.4,
+      "ts_sql": "SELECT seller_id , count(*) FROM fact_order_items GROUP BY seller_id ORDER BY count(*) DESC LIMIT 10",
+      "hf_sql": "SELECT seller_id , count(*) FROM fact_order_items GROUP BY seller_id ORDER BY count(*) DESC LIMIT 10"
+    },
+    {
+      "id": "M13",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.7,
+      "hf_s": 2.2,
+      "ts_sql": "SELECT T1.segment , count(*) , avg(T2.items_price) FROM rfm_segments AS T1 JOIN fact_orders AS T2 ON T1.customer_unique_id = T2.customer_unique_id GROUP BY T1.segment",
+      "hf_sql": "SELECT T1.segment , count(*) , avg(T2.items_price) FROM rfm_segments AS T1 JOIN fact_orders AS T2 ON T1.customer_unique_id = T2.customer_unique_id GROUP BY T1.segment"
+    },
+    {
+      "id": "M14",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.1,
+      "hf_s": 3.0,
+      "ts_sql": "SELECT T1.customer_state , avg(T2.delivery_days) FROM fact_orders AS T1 JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T1.order_status = 'delivered' GROUP BY T1.customer_state HAVING avg(T2.delivery_days) > 20",
+      "hf_sql": "SELECT T1.customer_state , avg(T2.delivery_days) FROM fact_orders AS T1 JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T1.order_status = 'delivered' GROUP BY T1.customer_state HAVING avg(T2.delivery_days) > 20"
+    },
+    {
+      "id": "M16",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.9,
+      "hf_s": 2.6,
+      "ts_sql": "SELECT main_payment_type , CAST(SUM(CASE WHEN main_payment_type = 'credit_card' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(*) FROM fact_orders WHERE main_payment_type IS NOT NULL GROUP BY main_payment_type",
+      "hf_sql": "SELECT main_payment_type , CAST(SUM(CASE WHEN main_payment_type = 'credit_card' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(*) FROM fact_orders WHERE main_payment_type IS NOT NULL GROUP BY main_payment_type"
+    },
+    {
+      "id": "M18",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.0,
+      "hf_s": 2.8,
+      "ts_sql": "SELECT COUNT(T1.order_id) FROM fact_order_items AS T1 JOIN fact_orders AS T2 ON T1.order_id = T2.order_id JOIN dim_seller AS T3 ON T1.seller_id = T3.seller_id WHERE T3.state = T2.customer_state",
+      "hf_sql": "SELECT COUNT(T1.order_id) FROM fact_order_items AS T1 JOIN fact_orders AS T2 ON T1.order_id = T2.order_id JOIN dim_seller AS T3 ON T1.seller_id = T3.seller_id WHERE T3.state = T2.customer_state"
+    },
+    {
+      "id": "M20",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.6,
+      "hf_s": 1.9,
+      "ts_sql": "SELECT city , COUNT(*) FROM dim_customer WHERE state = 'SP' GROUP BY city HAVING COUNT(*) > 1000 ORDER BY COUNT(*) DESC LIMIT 1",
+      "hf_sql": "SELECT city , COUNT(*) FROM dim_customer WHERE state = 'SP' GROUP BY city HAVING COUNT(*) > 1000 ORDER BY COUNT(*) DESC LIMIT 1"
+    },
+    {
+      "id": "M24",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.5,
+      "hf_s": 1.6,
+      "ts_sql": "SELECT category , COUNT(*) FROM dim_product WHERE weight_g > 10 GROUP BY category ORDER BY COUNT(*) DESC LIMIT 5",
+      "hf_sql": "SELECT category , COUNT(*) FROM dim_product WHERE weight_g > 10 GROUP BY category ORDER BY COUNT(*) DESC LIMIT 5"
+    },
+    {
+      "id": "M25",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.2,
+      "hf_s": 3.2,
+      "ts_sql": "SELECT T1.customer_state , avg(T1.max_installments) FROM fact_orders AS T1 JOIN rfm_segments AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.main_payment_type = 'credit_card' GROUP BY T1.customer_state ORDER BY avg(T1.max_installments) DESC LIMIT 5",
+      "hf_sql": "SELECT T1.customer_state , avg(T1.max_installments) FROM fact_orders AS T1 JOIN rfm_segments AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.main_payment_type = 'credit_card' GROUP BY T1.customer_state ORDER BY avg(T1.max_installments) DESC LIMIT 5"
+    },
+    {
+      "id": "M31",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.9,
+      "hf_s": 2.4,
+      "ts_sql": "SELECT T2.city , T2.state , COUNT(*) FROM dim_seller AS T1 JOIN dim_customer AS T2 ON T1.zip_prefix = T2.zip_prefix GROUP BY T2.city ORDER BY COUNT(*) DESC LIMIT 10",
+      "hf_sql": "SELECT T2.city , T2.state , COUNT(*) FROM dim_seller AS T1 JOIN dim_customer AS T2 ON T1.zip_prefix = T2.zip_prefix GROUP BY T2.city ORDER BY COUNT(*) DESC LIMIT 10"
+    },
+    {
+      "id": "M32",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.2,
+      "hf_s": 3.2,
+      "ts_sql": "SELECT CASE WHEN T1.customer_state = T2.customer_state THEN 1 ELSE 0 END AS flag, AVG(T1.price) FROM fact_order_items AS T1 INNER JOIN fact_orders AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.seller_id = T2.seller_id GROUP BY T1.customer_state",
+      "hf_sql": "SELECT CASE WHEN T1.customer_state = T2.customer_state THEN 1 ELSE 0 END AS flag, AVG(T1.price) FROM fact_order_items AS T1 INNER JOIN fact_orders AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.seller_id = T2.seller_id GROUP BY T1.customer_state"
+    },
+    {
+      "id": "H02",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 2.1,
+      "hf_s": 5.3,
+      "ts_sql": "SELECT T2.category , SUM(T1.price) , COUNT(T1.product_id) , CAST(SUM(T1.price) AS REAL) * 100 / ( SELECT SUM(T1.price) FROM fact_order_items AS T1 JOIN fact_orders AS T2 ON T1.order_id = T2.order_id WHERE T2.order_status = 'delivered' ) FROM fact_order_items AS T1 JOIN fact_orders AS T2 ON T1.order_id = T2.order_id WHERE T2.order_status = 'delivered' GROUP BY T2.category ORDER BY SUM(T1.price) DESC LIMIT 10",
+      "hf_sql": "SELECT T2.category , SUM(T1.price) , COUNT(T1.product_id) , CAST(SUM(T1.price) AS REAL) * 100 / ( SELECT SUM(T1.price) FROM fact_order_items AS T1 JOIN fact_orders AS T2 ON T1.order_id = T2.order_id WHERE T2.order_status = 'delivered' ) FROM fact_order_items AS T1 JOIN fact_orders AS T2 ON T1.order_id = T2.order_id WHERE T2.order_status = 'delivered' GROUP BY T2.category ORDER BY SUM(T1.price) DESC LIMIT 10"
+    },
+    {
+      "id": "H05",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.6,
+      "hf_s": 4.1,
+      "ts_sql": "SELECT COUNT(T1.customer_unique_id) FROM fact_orders AS T1 INNER JOIN fact_orders AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.order_status = 'delivered' AND T2.order_status = 'delivered' AND T1.order_delivered_customer_date - T2.order_delivered_customer_date <= 30 AND T2.order_delivered_customer_date - T1.order_delivered_customer_date <= 30",
+      "hf_sql": "SELECT COUNT(T1.customer_unique_id) FROM fact_orders AS T1 INNER JOIN fact_orders AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.order_status = 'delivered' AND T2.order_status = 'delivered' AND T1.order_delivered_customer_date - T2.order_delivered_customer_date <= 30 AND T2.order_delivered_customer_date - T1.order_delivered_customer_date <= 30"
+    },
+    {
+      "id": "H09",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.7,
+      "hf_s": 4.4,
+      "ts_sql": "SELECT COUNT(T1.seller_id) FROM fact_orders AS T1 JOIN rfm_segments AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.is_delivered = '1' AND T1.is_late = '1' GROUP BY T1.seller_id HAVING COUNT(T1.order_id) >= 50 AND T1.is_late > 2 * (SELECT avg(is_late) FROM fact_orders WHERE is_delivered = '1')",
+      "hf_sql": "SELECT COUNT(T1.seller_id) FROM fact_orders AS T1 JOIN rfm_segments AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.is_delivered = '1' AND T1.is_late = '1' GROUP BY T1.seller_id HAVING COUNT(T1.order_id) >= 50 AND T1.is_late > 2 * (SELECT avg(is_late) FROM fact_orders WHERE is_delivered = '1')"
+    },
+    {
+      "id": "H10",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.3,
+      "hf_s": 3.5,
+      "ts_sql": "SELECT CAST(SUM(T1.price) AS REAL) * 100 / SUM(T2.price) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T1.order_status = 'delivered' GROUP BY T1.customer_unique_id ORDER BY SUM(T2.price) DESC LIMIT 10",
+      "hf_sql": "SELECT CAST(SUM(T1.price) AS REAL) * 100 / SUM(T2.price) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T1.order_status = 'delivered' GROUP BY T1.customer_unique_id ORDER BY SUM(T2.price) DESC LIMIT 10"
+    },
+    {
+      "id": "H11",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.7,
+      "hf_s": 4.5,
+      "ts_sql": "SELECT customer_state, SUM(n_items) - ( SELECT SUM(n_items) FROM fact_orders WHERE customer_state = T1.customer_state AND purchase_date BETWEEN '2017-01-01' AND '2017-06-30' ) AS increase FROM fact_orders AS T1 WHERE purchase_date BETWEEN '2018-01-01' AND '2018-06-30' GROUP BY customer_state ORDER BY increase DESC LIMIT 1",
+      "hf_sql": "SELECT customer_state, SUM(n_items) - ( SELECT SUM(n_items) FROM fact_orders WHERE customer_state = T1.customer_state AND purchase_date BETWEEN '2017-01-01' AND '2017-06-30' ) AS increase FROM fact_orders AS T1 WHERE purchase_date BETWEEN '2018-01-01' AND '2018-06-30' GROUP BY customer_state ORDER BY increase DESC LIMIT 1"
+    },
+    {
+      "id": "H17",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.9,
+      "hf_s": 2.7,
+      "ts_sql": "SELECT COUNT(DISTINCT T1.customer_unique_id) FROM fact_order_items AS T1 JOIN dim_product AS T2 ON T1.product_id = T2.product_id GROUP BY T1.customer_unique_id HAVING COUNT(DISTINCT T2.category) >= 3",
+      "hf_sql": "SELECT COUNT(DISTINCT T1.customer_unique_id) FROM fact_order_items AS T1 JOIN dim_product AS T2 ON T1.product_id = T2.product_id GROUP BY T1.customer_unique_id HAVING COUNT(DISTINCT T2.category) >= 3"
+    },
+    {
+      "id": "H18",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.5,
+      "hf_s": 4.0,
+      "ts_sql": "SELECT strftime('%Y-%m', T1.purchase_date) , COUNT(T1.customer_unique_id) FROM fact_orders AS T1 WHERE T1.customer_state = 'SP' AND T1.is_delivered = 'delivered' AND strftime('%Y', T1.purchase_date) = '2017' GROUP BY strftime('%Y-%m', T1.purchase_date) ORDER BY strftime('%Y-%m', T1.purchase_date)",
+      "hf_sql": "SELECT strftime('%Y-%m', T1.purchase_date) , COUNT(T1.customer_unique_id) FROM fact_orders AS T1 WHERE T1.customer_state = 'SP' AND T1.is_delivered = 'delivered' AND strftime('%Y', T1.purchase_date) = '2017' GROUP BY strftime('%Y-%m', T1.purchase_date) ORDER BY strftime('%Y-%m', T1.purchase_date)"
+    },
+    {
+      "id": "H22",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.0,
+      "hf_s": 2.9,
+      "ts_sql": "SELECT T2.weekday_num, CAST(SUM(T1.order_id) AS REAL) * 100 / COUNT(T1.order_id) FROM fact_orders AS T1 INNER JOIN dim_date AS T2 ON T1.purchase_date = T2.date GROUP BY T2.weekday_num",
+      "hf_sql": "SELECT T2.weekday_num, CAST(SUM(T1.order_id) AS REAL) * 100 / COUNT(T1.order_id) FROM fact_orders AS T1 INNER JOIN dim_date AS T2 ON T1.purchase_date = T2.date GROUP BY T2.weekday_num"
+    },
+    {
+      "id": "H25",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 4.2,
+      "hf_s": 10.1,
+      "ts_sql": "SELECT COUNT(T1.customer_unique_id) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T2.is_delivered = '1' GROUP BY T1.customer_unique_id HAVING COUNT(T1.customer_unique_id) = 1 UNION ALL SELECT COUNT(T1.customer_unique_id) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T2.is_delivered = '1' GROUP BY T1.customer_unique_id HAVING COUNT(T1.customer_unique_id) = 2 UNION ALL SELECT COUNT(T1.customer_unique_id) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T2.is_delivered = '1' GROUP BY T1.customer_unique_id HAVING COUNT(T1.customer_unique_id) = 3 UNION ALL SELECT COUNT(T1.customer_unique_id) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T2.is_delivered = '1' GROUP BY T1.customer_unique_id HAVING COUNT(T1.customer_unique_id) >= 4",
+      "hf_sql": "SELECT COUNT(T1.customer_unique_id) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T2.is_delivered = '1' GROUP BY T1.customer_unique_id HAVING COUNT(T1.customer_unique_id) = 1 UNION ALL SELECT COUNT(T1.customer_unique_id) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T2.is_delivered = '1' GROUP BY T1.customer_unique_id HAVING COUNT(T1.customer_unique_id) = 2 UNION ALL SELECT COUNT(T1.customer_unique_id) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T2.is_delivered = '1' GROUP BY T1.customer_unique_id HAVING COUNT(T1.customer_unique_id) = 3 UNION ALL SELECT COUNT(T1.customer_unique_id) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id WHERE T2.is_delivered = '1' GROUP BY T1.customer_unique_id HAVING COUNT(T1.customer_unique_id) >= 4"
+    },
+    {
+      "id": "H26",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.7,
+      "hf_s": 4.5,
+      "ts_sql": "SELECT strftime('%Y-%m', purchase_date) AS month, COUNT(order_id) AS num_orders, AVG(COUNT(order_id)) OVER (ORDER BY strftime('%Y-%m', purchase_date) DESC ROWS BETWEEN 2 PRECEDING AND 1 PRECEDING) AS moving_avg FROM fact_orders WHERE strftime('%Y', purchase_date) = '2017' GROUP BY strftime('%Y-%m', purchase_date) ORDER BY strftime('%Y-%m', purchase_date) ASC",
+      "hf_sql": "SELECT strftime('%Y-%m', purchase_date) AS month, COUNT(order_id) AS num_orders, AVG(COUNT(order_id)) OVER (ORDER BY strftime('%Y-%m', purchase_date) DESC ROWS BETWEEN 2 PRECEDING AND 1 PRECEDING) AS moving_avg FROM fact_orders WHERE strftime('%Y', purchase_date) = '2017' GROUP BY strftime('%Y-%m', purchase_date) ORDER BY strftime('%Y-%m', purchase_date) ASC"
+    },
+    {
+      "id": "H30",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.4,
+      "hf_s": 3.6,
+      "ts_sql": "SELECT T2.month, T2.month - T1.month AS diff FROM fact_orders AS T1 INNER JOIN dim_date AS T2 ON T1.purchase_date = T2.date WHERE T1.purchase_date BETWEEN '2017-01-01' AND '2018-08-31' GROUP BY T2.month ORDER BY diff DESC LIMIT 1",
+      "hf_sql": "SELECT T2.month, T2.month - T1.month AS diff FROM fact_orders AS T1 INNER JOIN dim_date AS T2 ON T1.purchase_date = T2.date WHERE T1.purchase_date BETWEEN '2017-01-01' AND '2018-08-31' GROUP BY T2.month ORDER BY diff DESC LIMIT 1"
+    },
+    {
+      "id": "H34",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.7,
+      "hf_s": 4.4,
+      "ts_sql": "SELECT T1.region , T1.main_payment_type , CAST(SUM(CASE WHEN T1.main_payment_type = T2.main_payment_type THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(T1.main_payment_type) FROM fact_orders AS T1 JOIN rfm_segments AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.main_payment_type IS NOT NULL GROUP BY T1.region, T1.main_payment_type",
+      "hf_sql": "SELECT T1.region , T1.main_payment_type , CAST(SUM(CASE WHEN T1.main_payment_type = T2.main_payment_type THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(T1.main_payment_type) FROM fact_orders AS T1 JOIN rfm_segments AS T2 ON T1.customer_unique_id = T2.customer_unique_id WHERE T1.main_payment_type IS NOT NULL GROUP BY T1.region, T1.main_payment_type"
+    },
+    {
+      "id": "D02",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.8,
+      "hf_s": 2.4,
+      "ts_sql": "SELECT CAST(SUM(CASE WHEN T1.is_revenue_order = '1' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(T1.order_id) FROM fact_orders AS T1",
+      "hf_sql": "SELECT CAST(SUM(CASE WHEN T1.is_revenue_order = '1' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(T1.order_id) FROM fact_orders AS T1"
+    },
+    {
+      "id": "D09",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.7,
+      "hf_s": 2.1,
+      "ts_sql": "SELECT T1.region , sum(T2.price) FROM dim_customer AS T1 JOIN fact_orders AS T2 ON T1.customer_state = T2.customer_state GROUP BY T1.region",
+      "hf_sql": "SELECT T1.region , sum(T2.price) FROM dim_customer AS T1 JOIN fact_orders AS T2 ON T1.customer_state = T2.customer_state GROUP BY T1.region"
+    },
+    {
+      "id": "D10",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.2,
+      "hf_s": 3.3,
+      "ts_sql": "SELECT T1.region , CAST(SUM(CASE WHEN T2.is_late = 1 THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(T1.region) FROM dim_customer AS T1 JOIN fact_orders AS T2 ON T1.customer_region = T2.customer_region GROUP BY T1.region",
+      "hf_sql": "SELECT T1.region , CAST(SUM(CASE WHEN T2.is_late = 1 THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(T1.region) FROM dim_customer AS T1 JOIN fact_orders AS T2 ON T1.customer_region = T2.customer_region GROUP BY T1.region"
+    },
+    {
+      "id": "D14",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.4,
+      "hf_s": 1.3,
+      "ts_sql": "SELECT main_payment_type , avg(price) FROM fact_order_items GROUP BY main_payment_type",
+      "hf_sql": "SELECT main_payment_type , avg(price) FROM fact_order_items GROUP BY main_payment_type"
+    },
+    {
+      "id": "D15",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.1,
+      "hf_s": 3.1,
+      "ts_sql": "SELECT CAST(SUM(CASE WHEN T2.is_late = 1 THEN T2.items_price ELSE 0 END) AS REAL) * 100 / SUM(T2.items_price) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id",
+      "hf_sql": "SELECT CAST(SUM(CASE WHEN T2.is_late = 1 THEN T2.items_price ELSE 0 END) AS REAL) * 100 / SUM(T2.items_price) FROM fact_orders AS T1 INNER JOIN fact_order_items AS T2 ON T1.order_id = T2.order_id"
+    },
+    {
+      "id": "spider-dev-00598",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.4,
+      "hf_s": 0.8,
+      "ts_sql": "SELECT count(DISTINCT series_name) , count(DISTINCT Content) FROM TV_Channel",
+      "hf_sql": "SELECT count(DISTINCT series_name) , count(DISTINCT Content) FROM TV_Channel"
+    },
+    {
+      "id": "spider-dev-00711",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.3,
+      "hf_s": 0.5,
+      "ts_sql": "SELECT Region FROM country WHERE Name = 'Kabul'",
+      "hf_sql": "SELECT Region FROM country WHERE Name = 'Kabul'"
+    },
+    {
+      "id": "spider-dev-00153",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.4,
+      "hf_s": 0.8,
+      "ts_sql": "SELECT DISTINCT YEAR FROM cars_data WHERE Weight BETWEEN 3000 AND 4000",
+      "hf_sql": "SELECT DISTINCT YEAR FROM cars_data WHERE Weight BETWEEN 3000 AND 4000"
+    },
+    {
+      "id": "spider-dev-00907",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.7,
+      "hf_s": 1.5,
+      "ts_sql": "SELECT T1.name FROM Highschooler AS T1 JOIN Likes AS T2 ON T1.ID = T2.student_id GROUP BY T1.name ORDER BY count(*) DESC LIMIT 1",
+      "hf_sql": "SELECT T1.name FROM Highschooler AS T1 JOIN Likes AS T2 ON T1.ID = T2.student_id GROUP BY T1.name ORDER BY count(*) DESC LIMIT 1"
+    },
+    {
+      "id": "spider-dev-00452",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 1.5,
+      "hf_s": 3.5,
+      "ts_sql": "SELECT T1.first_name , T1.country_code FROM players AS T1 JOIN matches AS T2 ON T1.player_id = T2.winner_id WHERE T2.tourney_name = 'WTA Championships' INTERSECT SELECT T1.first_name , T1.country_code FROM players AS T1 JOIN matches AS T2 ON T1.player_id = T2.winner_id WHERE T2.tourney_name = 'Australian Open'",
+      "hf_sql": "SELECT T1.first_name , T1.country_code FROM players AS T1 JOIN matches AS T2 ON T1.player_id = T2.winner_id WHERE T2.tourney_name = 'WTA Championships' INTERSECT SELECT T1.first_name , T1.country_code FROM players AS T1 JOIN matches AS T2 ON T1.player_id = T2.winner_id WHERE T2.tourney_name = 'Australian Open'"
+    },
+    {
+      "id": "spider-dev-00639",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.3,
+      "hf_s": 0.7,
+      "ts_sql": "SELECT Pixel_aspect_ratio_PAR , Country FROM TV_Channel WHERE Language != \"English\"",
+      "hf_sql": "SELECT Pixel_aspect_ratio_PAR , Country FROM TV_Channel WHERE Language != \"English\""
+    },
+    {
+      "id": "spider-dev-00085",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.4,
+      "hf_s": 0.8,
+      "ts_sql": "SELECT avg(age) FROM student WHERE StuID NOT IN (SELECT StuID FROM has_pet)",
+      "hf_sql": "SELECT avg(age) FROM student WHERE StuID NOT IN (SELECT StuID FROM has_pet)"
+    },
+    {
+      "id": "spider-dev-00433",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.3,
+      "hf_s": 0.8,
+      "ts_sql": "SELECT first_name , birth_date FROM players WHERE country_code = \"USA\"",
+      "hf_sql": "SELECT first_name , birth_date FROM players WHERE country_code = \"USA\""
+    },
+    {
+      "id": "spider-dev-00543",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.5,
+      "hf_s": 1.2,
+      "ts_sql": "SELECT semester_name FROM semesters WHERE semester_id NOT IN (SELECT semester_id FROM student_enrolment)",
+      "hf_sql": "SELECT semester_name FROM semesters WHERE semester_id NOT IN (SELECT semester_id FROM student_enrolment)"
+    },
+    {
+      "id": "spider-dev-00239",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 1.2,
+      "hf_s": 2.8,
+      "ts_sql": "SELECT T1.Airline FROM airlines AS T1 JOIN flights AS T2 ON T1.uid = T2.Airline WHERE T2.SourceAirport = 'CVO' EXCEPT SELECT T1.Airline FROM airlines AS T1 JOIN flights AS T2 ON T1.uid = T2.Airline WHERE T2.SourceAirport = 'APG'",
+      "hf_sql": "SELECT T1.Airline FROM airlines AS T1 JOIN flights AS T2 ON T1.uid = T2.Airline WHERE T2.SourceAirport = 'CVO' EXCEPT SELECT T1.Airline FROM airlines AS T1 JOIN flights AS T2 ON T1.uid = T2.Airline WHERE T2.SourceAirport = 'APG'"
+    },
+    {
+      "id": "spider-dev-00936",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.0,
+      "hf_s": 2.3,
+      "ts_sql": "SELECT T1.owner_id , T1.last_name FROM owners AS T1 JOIN treatments AS T2 ON T1.owner_id = T2.owner_id GROUP BY T1.owner_id ORDER BY sum(T2.cost_of_treatment) DESC LIMIT 1",
+      "hf_sql": "SELECT T1.owner_id , T1.last_name FROM owners AS T1 JOIN treatments AS T2 ON T1.owner_id = T2.owner_id GROUP BY T1.owner_id ORDER BY sum(T2.cost_of_treatment) DESC LIMIT 1"
+    },
+    {
+      "id": "spider-dev-00858",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.4,
+      "hf_s": 0.9,
+      "ts_sql": "SELECT count(*) FROM orchestra WHERE major_record_format = \"CD\" OR major_record_format = \"DVD\"",
+      "hf_sql": "SELECT count(*) FROM orchestra WHERE major_record_format = \"CD\" OR major_record_format = \"DVD\""
+    },
+    {
+      "id": "spider-dev-00937",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.1,
+      "hf_s": 3.0,
+      "ts_sql": "SELECT T1.owner_id , T1.last_name FROM Owners AS T1 JOIN Treatments AS T2 ON T1.owner_id = T2.owner_id JOIN Dogs AS T3 ON T2.dog_id = T3.dog_id GROUP BY T1.owner_id ORDER BY sum(T2.cost_of_treatment) DESC LIMIT 1",
+      "hf_sql": "SELECT T1.owner_id , T1.last_name FROM Owners AS T1 JOIN Treatments AS T2 ON T1.owner_id = T2.owner_id JOIN Dogs AS T3 ON T2.dog_id = T3.dog_id GROUP BY T1.owner_id ORDER BY sum(T2.cost_of_treatment) DESC LIMIT 1"
+    },
+    {
+      "id": "spider-dev-00308",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.7,
+      "hf_s": 1.4,
+      "ts_sql": "SELECT count(*) FROM documents AS T1 JOIN templates AS T2 ON T1.template_id = T2.template_id WHERE T2.template_type_code = 'PPT'",
+      "hf_sql": "SELECT count(*) FROM documents AS T1 JOIN templates AS T2 ON T1.template_id = T2.template_id WHERE T2.template_type_code = 'PPT'"
+    },
+    {
+      "id": "spider-dev-00890",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.8,
+      "hf_s": 1.9,
+      "ts_sql": "SELECT T1.name FROM Highschooler AS T1 JOIN Friend AS T2 ON T1.ID = T2.student_id JOIN Highschooler AS T3 ON T2.friend_id = T3.ID WHERE T3.name = 'Kyle'",
+      "hf_sql": "SELECT T1.name FROM Highschooler AS T1 JOIN Friend AS T2 ON T1.ID = T2.student_id JOIN Highschooler AS T3 ON T2.friend_id = T3.ID WHERE T3.name = 'Kyle'"
+    },
+    {
+      "id": "spider-dev-00951",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.7,
+      "hf_s": 1.8,
+      "ts_sql": "SELECT DISTINCT T1.first_name , T1.last_name , T2.size_description FROM Owners AS T1 JOIN Dogs AS T2 ON T1.owner_id = T2.owner_id",
+      "hf_sql": "SELECT DISTINCT T1.first_name , T1.last_name , T2.size_description FROM Owners AS T1 JOIN Dogs AS T2 ON T1.owner_id = T2.owner_id"
+    },
+    {
+      "id": "spider-dev-00659",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.5,
+      "hf_s": 1.1,
+      "ts_sql": "SELECT T2.Name FROM poker_player AS T1 JOIN people AS T2 ON T1.People_ID = T2.People_ID",
+      "hf_sql": "SELECT T2.Name FROM poker_player AS T1 JOIN people AS T2 ON T1.People_ID = T2.People_ID"
+    },
+    {
+      "id": "spider-dev-00316",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.3,
+      "hf_s": 0.7,
+      "ts_sql": "SELECT template_id FROM templates WHERE template_id NOT IN (SELECT template_id FROM documents)",
+      "hf_sql": "SELECT template_id FROM templates WHERE template_id NOT IN (SELECT template_id FROM documents)"
+    },
+    {
+      "id": "spider-dev-00043",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.7,
+      "hf_s": 1.5,
+      "ts_sql": "SELECT count(*) FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id = T2.stadium_id WHERE T2.capacity = ( SELECT max(capacity) FROM stadium )",
+      "hf_sql": "SELECT count(*) FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id = T2.stadium_id WHERE T2.capacity = ( SELECT max(capacity) FROM stadium )"
+    },
+    {
+      "id": "spider-dev-01009",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.4,
+      "hf_s": 1.0,
+      "ts_sql": "SELECT Name FROM singer WHERE Birth_Year = 1948 OR Birth_Year = 1949",
+      "hf_sql": "SELECT Name FROM singer WHERE Birth_Year = 1948 OR Birth_Year = 1949"
+    },
+    {
+      "id": "spider-dev-00816",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.7,
+      "hf_s": 1.6,
+      "ts_sql": "SELECT T1.Language FROM countrylanguage AS T1 JOIN country AS T2 ON T1.CountryCode = T2.Code WHERE T1.Percentage = ( SELECT MAX(Percentage) FROM countrylanguage )",
+      "hf_sql": "SELECT T1.Language FROM countrylanguage AS T1 JOIN country AS T2 ON T1.CountryCode = T2.Code WHERE T1.Percentage = ( SELECT MAX(Percentage) FROM countrylanguage )"
+    },
+    {
+      "id": "spider-dev-00320",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.2,
+      "hf_s": 0.6,
+      "ts_sql": "SELECT template_id , version_number , template_type_code FROM templates",
+      "hf_sql": "SELECT template_id , version_number , template_type_code FROM templates"
+    },
+    {
+      "id": "spider-dev-00534",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.2,
+      "hf_s": 3.1,
+      "ts_sql": "SELECT T1.first_name , T1.middle_name , T1.last_name , T1.student_id FROM students AS T1 JOIN student_enrolment AS T2 ON T1.student_id = T2.student_id JOIN degree_programs AS T3 ON T2.degree_program_id = T3.degree_program_id WHERE T2.semester_id = 2",
+      "hf_sql": "SELECT T1.first_name , T1.middle_name , T1.last_name , T1.student_id FROM students AS T1 JOIN student_enrolment AS T2 ON T1.student_id = T2.student_id JOIN degree_programs AS T3 ON T2.degree_program_id = T3.degree_program_id WHERE T2.semester_id = 2"
+    },
+    {
+      "id": "spider-dev-00739",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.4,
+      "hf_s": 0.9,
+      "ts_sql": "SELECT COUNT(*) FROM countrylanguage WHERE CountryCode = 'AFG' AND IsOfficial = 'T'",
+      "hf_sql": "SELECT COUNT(*) FROM countrylanguage WHERE CountryCode = 'AFG' AND IsOfficial = 'T'"
+    },
+    {
+      "id": "spider-dev-00671",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.6,
+      "hf_s": 1.3,
+      "ts_sql": "SELECT T2.Name FROM poker_player AS T1 JOIN people AS T2 ON T1.People_ID = T2.People_ID ORDER BY T1.Earnings DESC",
+      "hf_sql": "SELECT T2.Name FROM poker_player AS T1 JOIN people AS T2 ON T1.People_ID = T2.People_ID ORDER BY T1.Earnings DESC"
+    },
+    {
+      "id": "spider-dev-00210",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.6,
+      "hf_s": 1.4,
+      "ts_sql": "SELECT count(*) FROM flights AS T1 JOIN airports AS T2 ON T1.DestAirport = T2.AirportCode WHERE T2.City = 'Aberdeen'",
+      "hf_sql": "SELECT count(*) FROM flights AS T1 JOIN airports AS T2 ON T1.DestAirport = T2.AirportCode WHERE T2.City = 'Aberdeen'"
+    },
+    {
+      "id": "spider-dev-00756",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.7,
+      "hf_s": 1.8,
+      "ts_sql": "SELECT T1.Language FROM countrylanguage AS T1 JOIN country AS T2 ON T1.CountryCode = T2.Code WHERE T2.Continent = 'Asia' ORDER BY T1.Percentage DESC LIMIT 1",
+      "hf_sql": "SELECT T1.Language FROM countrylanguage AS T1 JOIN country AS T2 ON T1.CountryCode = T2.Code WHERE T2.Continent = 'Asia' ORDER BY T1.Percentage DESC LIMIT 1"
+    },
+    {
+      "id": "spider-dev-00910",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 1.0,
+      "hf_s": 2.2,
+      "ts_sql": "SELECT T1.name FROM Highschooler AS T1 JOIN Friend AS T2 ON T1.id = T2.student_id JOIN Friend AS T3 ON T2.friend_id = T3.student_id WHERE T1.grade > 5 GROUP BY T1.name HAVING count(*) >= 2",
+      "hf_sql": "SELECT T1.name FROM Highschooler AS T1 JOIN Friend AS T2 ON T1.id = T2.student_id JOIN Friend AS T3 ON T2.friend_id = T3.student_id WHERE T1.grade > 5 GROUP BY T1.name HAVING count(*) >= 2"
+    },
+    {
+      "id": "spider-dev-00019",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.3,
+      "hf_s": 0.8,
+      "ts_sql": "SELECT name , capacity FROM stadium WHERE average = ( SELECT max(average) FROM stadium )",
+      "hf_sql": "SELECT name , capacity FROM stadium WHERE average = ( SELECT max(average) FROM stadium )"
+    },
+    {
+      "id": "spider-dev-00099",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.6,
+      "hf_s": 1.4,
+      "ts_sql": "SELECT T1.FullName FROM car_makers AS T1 JOIN car_names AS T2 ON T1.Id = T2.MakeId WHERE T2.Year = 1970",
+      "hf_sql": "SELECT T1.FullName FROM car_makers AS T1 JOIN car_names AS T2 ON T1.Id = T2.MakeId WHERE T2.Year = 1970"
+    },
+    {
+      "id": "spider-dev-00305",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.2,
+      "hf_s": 0.5,
+      "ts_sql": "SELECT count(DISTINCT template_id) FROM documents",
+      "hf_sql": "SELECT count(DISTINCT template_id) FROM documents"
+    },
+    {
+      "id": "spider-dev-00626",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.4,
+      "hf_s": 1.0,
+      "ts_sql": "SELECT Episode FROM TV_series WHERE Channel = ( SELECT id FROM TV_Channel WHERE series_name = \"Sky Radio\" )",
+      "hf_sql": "SELECT Episode FROM TV_series WHERE Channel = ( SELECT id FROM TV_Channel WHERE series_name = \"Sky Radio\" )"
+    },
+    {
+      "id": "spider-dev-00493",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.2,
+      "hf_s": 0.4,
+      "ts_sql": "SELECT name , date , result FROM battle",
+      "hf_sql": "SELECT name , date , result FROM battle"
+    },
+    {
+      "id": "spider-dev-00469",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.6,
+      "hf_s": 1.6,
+      "ts_sql": "SELECT avg(ranking_points) , T1.first_name FROM players AS T1 JOIN rankings AS T2 ON T1.player_id = T2.player_id GROUP BY T1.first_name",
+      "hf_sql": "SELECT avg(ranking_points) , T1.first_name FROM players AS T1 JOIN rankings AS T2 ON T1.player_id = T2.player_id GROUP BY T1.first_name"
+    },
+    {
+      "id": "spider-dev-01015",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.3,
+      "hf_s": 0.6,
+      "ts_sql": "SELECT citizenship FROM singer GROUP BY citizenship ORDER BY COUNT(*) DESC LIMIT 1",
+      "hf_sql": "SELECT citizenship FROM singer GROUP BY citizenship ORDER BY COUNT(*) DESC LIMIT 1"
+    },
+    {
+      "id": "spider-dev-00876",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.2,
+      "hf_s": 0.5,
+      "ts_sql": "SELECT grade , count(*) FROM highschooler GROUP BY grade",
+      "hf_sql": "SELECT grade , count(*) FROM highschooler GROUP BY grade"
+    },
+    {
+      "id": "spider-dev-01033",
+      "identical": true,
+      "ts_correct": false,
+      "hf_correct": false,
+      "ts_s": 0.5,
+      "hf_s": 1.1,
+      "ts_sql": "SELECT property_name FROM properties WHERE property_type_code IN ('House', 'Apartment') AND room_count > 1",
+      "hf_sql": "SELECT property_name FROM properties WHERE property_type_code IN ('House', 'Apartment') AND room_count > 1"
+    },
+    {
+      "id": "spider-dev-00020",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.4,
+      "hf_s": 0.9,
+      "ts_sql": "SELECT count(*) FROM concert WHERE YEAR = 2014 OR YEAR = 2015",
+      "hf_sql": "SELECT count(*) FROM concert WHERE YEAR = 2014 OR YEAR = 2015"
+    },
+    {
+      "id": "spider-dev-00183",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.3,
+      "hf_s": 0.6,
+      "ts_sql": "SELECT Airline , Abbreviation FROM airlines WHERE Country = \"USA\"",
+      "hf_sql": "SELECT Airline , Abbreviation FROM airlines WHERE Country = \"USA\""
+    },
+    {
+      "id": "spider-dev-00246",
+      "identical": true,
+      "ts_correct": true,
+      "hf_correct": true,
+      "ts_s": 0.4,
+      "hf_s": 0.9,
+      "ts_sql": "SELECT FlightNo FROM flights WHERE Airline IN (SELECT uid FROM airlines WHERE Airline = 'United Airlines')",
+      "hf_sql": "SELECT FlightNo FROM flights WHERE Airline IN (SELECT uid FROM airlines WHERE Airline = 'United Airlines')"
+    }
+  ]
+}

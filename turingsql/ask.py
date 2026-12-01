@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from turingsql.prompt import build_messages, extract_sql
+from turingsql.repair import generate_with_repair
 from turingsql.safety import UnsafeSQLError, check_sql, fetch_readonly
 from turingsql.schema import serialize_schema
 
@@ -33,6 +34,7 @@ class Answer:
     chart: dict | None = None
     error: str | None = None
     limited: bool = False
+    failed_sql: list[tuple[str, str]] = field(default_factory=list)    # earlier attempts: (SQL, error)
     timings: dict[str, float] = field(default_factory=dict)
 
 
@@ -68,9 +70,11 @@ def suggest_chart(columns: list[str], rows: list[tuple]) -> dict | None:
 
 class AskOlist:
     def __init__(self, db_path: Path, generate: Generate, retrieve: Retrieve | None = None,
-                 timeout_s: float = 10.0, limit: int = DEFAULT_LIMIT):
+                 timeout_s: float = 10.0, limit: int = DEFAULT_LIMIT, schema: str | None = None,
+                 repairs: int = 0):
         self.db_path = Path(db_path)
-        self.schema = serialize_schema(self.db_path)
+        self.schema = schema or serialize_schema(self.db_path)
+        self.repairs = repairs
         self.generate = generate
         self.retrieve = retrieve
         self.timeout_s = timeout_s
@@ -84,13 +88,22 @@ class AskOlist:
                 ans.definitions = self.retrieve(question)
             t1 = time.perf_counter()
             ans.timings["retrieval_s"] = t1 - t0
+            messages = build_messages(self.schema, question, ans.definitions or None)
+
+            def inspect(raw_output: str) -> tuple[str, str | None]:
+                sql = extract_sql(raw_output)
+                if not self.repairs:
+                    return sql, None
+                return sql, self.run(Answer(question=question, sql=sql)).error
+
             try:
-                ans.raw_output = self.generate(build_messages(self.schema, question, ans.definitions or None))
+                attempts = generate_with_repair(self.generate, messages, inspect, self.repairs)
             except Exception as e:  # noqa: BLE001 - shown to the user, not raised
                 ans.error = f"model request failed: {type(e).__name__}: {e}"
                 return ans
             ans.timings["generation_s"] = time.perf_counter() - t1
-            ans.sql = extract_sql(ans.raw_output)
+            ans.raw_output, ans.sql = attempts[-1].output, attempts[-1].sql
+            ans.failed_sql = [(a.sql, a.error or "") for a in attempts[:-1]]
         else:
             ans.sql = extract_sql(sql_override)
         return self.run(ans)

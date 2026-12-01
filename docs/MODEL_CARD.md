@@ -14,6 +14,7 @@ merged into fp16 weights. The weights are not in this repository (3 GB). Rebuild
 | Batch | 2 per device x 8 accumulation = 16 |
 | Data | Spider train + BIRD train, chat format, loss on the SQL tokens only |
 | Run | 2 epochs, 1,816 steps, 8.5 hours on one Kaggle T4, seed 0 (one seed only) |
+| Libraries | see [requirements-train.txt](../requirements-train.txt) (read after training, from the same Kaggle environment) |
 | Loss | final train loss 0.123, best validation loss 0.339 |
 | Merge | LoRA merged into fp16 weights; 50 of 50 greedy outputs identical before and after |
 
@@ -50,20 +51,33 @@ The E3 adapter trained further on 270 generated Olist question/SQL pairs mixed w
 None of these differences is significant, and E7's Olist dev gain did not hold up on the test set. E3 therefore
 remains the main model.
 
+## Serving
+On a Kaggle T4 (fp16), TuringServe gave the same greedy output as Hugging Face on 80 of 80 prompts. Speed figures are
+in the [README](../README.md#serving-on-turingserve-kaggle-t4-fp16-triton-kernels).
+
 ## Limits
 - **No significant improvement on the Olist business questions.** It scored below the base model on dev (25.0% against
   32.5%, 40 questions) and above it on test (38.8% against 31.2%, 80 questions); both differences are within noise.
 - **Hard and definition-dependent business questions mostly fail** (13.0% and 0.0% on the test set).
 - 24.4% on BIRD without evidence is low in absolute terms; about one answer in three on BIRD is not valid SQL.
+- The Olist results above used a prompt that labelled 18 number columns as `TEXT`. Correcting the types, adding keys
+  and column descriptions, and one retry on SQL errors did not measurably change Olist dev accuracy (experiment E9:
+  25.0% to 27.5%).
+- The Olist questions were drafted with AI and reviewed by the author.
 - One training seed, so run-to-run noise is not measured. The 500-question dev samples have intervals of about
   plus or minus 4 points.
 - English questions, SQLite only. It writes read-only queries; this repo runs them through a read-only checker.
 - Intended for research and learning, not for unreviewed use on production data.
 
 ## Licences
-- Base model Qwen2.5-Coder-1.5B-Instruct: Apache-2.0.
-- Training data Spider and BIRD: CC BY-SA 4.0.
-- E7 also trains on pairs built from the Olist dataset, which has its own licence on Kaggle.
-- The weights are not published, and no release licence has been chosen. The project plan calls for one compatible
-  with the CC BY-SA training data. Check all of these licences before reuse or release.
+- **These weights (E3): Apache-2.0**, the licence of the base model. They are not published yet.
+- Base model: [Qwen2.5-Coder-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct), Apache-2.0.
+  Changes made: LoRA fine-tuning on the data below, merged into the weights.
+- Training data: [Spider](https://yale-lily.github.io/spider) (Yu et al., 2018) and
+  [BIRD](https://bird-bench.github.io) (Li et al., 2023), both CC BY-SA 4.0. BIRD's original paper named a
+  non-commercial licence; its website records the later change.
+- **Open question:** CC BY-SA requires adapted material to be shared under the same or a compatible licence. Whether
+  model weights are adapted material of their training data is not settled. Check this for your own use.
+- **E7 is not to be released:** it also trains on pairs built from the Olist dataset, whose licence on Kaggle may not
+  allow commercial use.
 - The code in this repository is MIT.

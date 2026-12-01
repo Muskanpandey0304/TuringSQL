@@ -1,10 +1,17 @@
-# Training on Kaggle/Colab T4 (fp16, no bf16). Versions get pinned after the first successful smoke run
-# and recorded in docs/lab_notes.md.
-transformers>=4.45,<5
-peft
-trl
-bitsandbytes
-accelerate
-datasets
-wandb
-sqlglot>=25
+# Training, merge and evaluation on a Kaggle T4 (fp16, no bf16). Notebooks 2 to 4 install from this file.
+#
+# Read on 2026-12-01 from a copy of the E3 training notebook set to "Pin to original environment". E3 and E7 were
+# trained on 2026-11-25 with version ranges and did not record versions, so a library that Kaggle does not
+# preinstall may have been a slightly older release then. New runs record theirs in train_meta.json.
+#
+# Python 3.13.16. torch comes with the Kaggle image; to install it elsewhere:
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu130
+transformers==4.57.6
+peft==0.21.2
+bitsandbytes==0.50.2
+accelerate==1.15.0
+tokenizers==0.22.2
+safetensors==0.8.0
+sqlglot==25.20.2
+rank_bm25==0.2.2
+# wandb is only needed with --report-to wandb

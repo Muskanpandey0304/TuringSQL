@@ -17,7 +17,7 @@ built."* Training, serving and use, connected end to end, instead of three separ
    same model with prompting alone.
 2. **Measure by execution accuracy:** run the SQL and compare the returned rows. Do not compare SQL text. Use held-out
    sets, confidence intervals and significance tests (the same standard as AdaptiveRAG).
-3. **Build a private Olist benchmark:** about 120 hand-written business questions with gold SQL. Public benchmarks
+3. **Build a private Olist benchmark:** about 120 reviewed business questions with gold SQL (drafted with AI). Public benchmarks
    (Spider, BIRD) may be in the base model's pretraining data, so this is the honest test.
 4. **Serve the merged model on TuringServe** on a Kaggle T4 and benchmark it against Hugging Face `generate`
    (and vLLM if it installs). This also produces TuringServe's first real GPU numbers.
@@ -232,6 +232,7 @@ All runs are logged to W&B or MLflow with the git commit, config and dataset has
 | E6 | E3 + one self-correction retry (run the SQL; if it errors, give the error back once) | Cheap gain at inference time? |
 | E7 | E3 + 300 Olist synthetic pairs | Does a little domain data help? (Olist test only) |
 | E8 | E3 served in fp16 vs INT8 weights (TuringServe `--quantization int8`) | Does INT8 cost accuracy? |
+| E9 | E3 + correct column types, keys, descriptions, one retry (added 2026-11-30; covers E6 on Olist dev) | Is missing schema information the limit? |
 | (ref) | Claude, zero-shot, Olist test only | Ceiling reference, clearly labelled |
 
 ### 6.1 Training settings for E3 (starting point; change only with a recorded reason)
@@ -245,7 +246,7 @@ All runs are logged to W&B or MLflow with the git commit, config and dataset has
 | Max length | 2,048 tokens | |
 | Epochs | 2, keeping the best checkpoint by validation loss **and** validation EX (on 200 held-out-db questions) | Loss alone can mislead for SQL |
 | Seeds | 2 seeds for the final config | To see run-to-run noise |
-| Libraries | `transformers`, `peft`, `trl` (`SFTTrainer`), `bitsandbytes`, `accelerate`; versions pinned in `requirements-train.txt` | |
+| Libraries | `transformers` (`Trainer`, see decision 18), `peft`, `bitsandbytes`, `accelerate`; versions pinned in `requirements-train.txt` | |
 
 Kaggle reality:
 - Save a checkpoint every 250 steps to `/kaggle/working`, and push adapters to a private HF repo, so a dropped
@@ -466,7 +467,7 @@ If behind schedule, cut in this order: E7, vLLM comparison, Autopilot study, pub
 
 ---
 
-## 16. Progress (updated 2026-11-30)
+## 16. Progress (updated 2026-12-01)
 
 | Phase | State | Evidence |
 |---|---|---|
@@ -483,7 +484,9 @@ If behind schedule, cut in this order: E7, vLLM comparison, Autopilot study, pub
 | Schema pruning (E4) | Measured, deprioritised (BIRD schemas fit; pruning saves 12% at 97% recall) | lab notes |
 | Domain data (E7) | **Done.** Olist dev 37.5% vs 25.0% for E3 (+12.5 points, p = 0.125, n = 40), all from medium questions; Spider +0.6, BIRD -2.0. None significant. The dev gain did not hold up on test (below) | `results/E7_seed0_*`, `data_prep/build_olist_pairs.py` |
 | Final Olist test (80 questions) | **E0, E3 and E7 done, once each:** 31.2%, 38.8%, 33.8%. E3 vs E0 p = 0.18, E3 vs E7 p = 0.45 (exact McNemar): E3 is ahead but not significantly | `results/*_olist-test` |
-| Self-correction (E6), INT8 (E8) | Not started | |
-| TuringServe serving of the merged model | **CPU correctness gate passed:** 10/10 greedy outputs identical to HF on Olist dev, same execution result (fp32, reference kernels). The plan's full gate (80 prompts, Triton kernels, T4) is still open | `scripts/serve_check.py`, `results/serve_check_cpu_olist-dev.json` |
-| TuringServe T4 benchmark | Workload export ready (`scripts/export_bench_prompts.py`); needs a Kaggle T4 session | |
-| Ask Olist app | Pipeline and Streamlit UI built and tested headlessly | `turingsql/ask.py`, `app/` |
+| Schema descriptions and retry (E9, includes E6) | **Done** on Olist dev: 25.0% to 27.5% (not significant); retry fixed 0 of 42. E6 on Spider and BIRD not run | `results/E9_*` |
+| INT8 (E8), 7B comparison (E2), second seed | Not run | |
+| TuringServe serving of the merged model | **Done on T4:** 80/80 outputs identical to HF (40 Olist dev + 40 Spider dev, decision 32), Triton kernels | `results/serving_t4/gate_80.json` |
+| TuringServe T4 benchmark | **Done:** prefix cache, n-gram speculation, concurrency 1/4/16, HF baseline. Not done: vLLM, INT8, draft model, peak memory, copy of the results into TuringServe's report | `results/serving_t4/` |
+| Ask Olist app | Built; uses the fine-tuned model and correct column types; checked end to end on CPU. No Docker setup or demo video | `turingsql/ask.py`, `app/` |
+| Model release | Licence chosen (Apache-2.0); weights not uploaded | `docs/MODEL_CARD.md` |

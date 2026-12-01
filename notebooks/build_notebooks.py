@@ -118,7 +118,7 @@ is uploaded anywhere. Everything (trained model, checkpoints, results) is saved 
 # so every subprocess below sees only the first GPU.
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 !nvidia-smi
-!pip -q install "transformers>=4.45,<5" "peft>=0.13" "bitsandbytes>=0.44" "accelerate>=1.0" "sqlglot>=25" rank_bm25
+!pip -q install -r requirements-train.txt
 !pip -q uninstall -y torchao
 import torch; print(torch.__version__, torch.cuda.get_device_name(0))
 '''),
@@ -241,7 +241,7 @@ A failed evaluation no longer stops the notebook: it is listed at the end, and r
     ("code", r'''
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 !nvidia-smi
-!pip -q install "transformers>=4.45,<5" "peft>=0.13" "bitsandbytes>=0.44" "accelerate>=1.0" "sqlglot>=25" rank_bm25
+!pip -q install -r requirements-train.txt
 !pip -q uninstall -y torchao
 import torch; print(torch.__version__, torch.cuda.get_device_name(0))
 assert torch.cuda.is_available(), "no GPU: set the Accelerator to GPU T4"
@@ -337,7 +337,7 @@ The frozen Olist **test** set is never used here. The final test numbers for E3 
     ("code", r"""
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 !nvidia-smi
-!pip -q install "transformers>=4.45,<5" "peft>=0.13" "bitsandbytes>=0.44" "accelerate>=1.0" "sqlglot>=25" rank_bm25
+!pip -q install -r requirements-train.txt
 !pip -q uninstall -y torchao
 import torch; print(torch.__version__, torch.cuda.get_device_name(0))
 assert torch.cuda.is_available(), "no GPU: set the Accelerator to GPU T4"
@@ -426,9 +426,169 @@ os.chdir("/kaggle/working")
 ])
 
 
+SERVE = nb([
+    ("markdown", """
+# TuringSQL 5: serve the fine-tuned model on TuringServe (T4 x2)
+
+Two questions (PROJECT_PLAN.md section 7):
+1. **Correctness:** does TuringServe (Triton kernels, fp16) produce the same SQL as Hugging Face `generate`?
+   80 prompts: 40 Olist dev + 40 Spider dev. The frozen Olist test split stays on the laptop.
+2. **Speed:** time to first token and throughput on real TuringSQL prompts, with prefix caching on and off and with
+   n-gram speculation, plus a one-request-at-a-time Hugging Face baseline.
+
+TuringServe is cloned from GitHub at tag `m3-rc`, the tag its own T4 benchmarks use. Its kernel tests are not
+repeated here.
+
+**Settings:** Accelerator **GPU T4 x2**, Internet **On**.
+**Inputs:** the latest `turingsql-kaggle` dataset and notebook 3's output (`Merge3rd`, the merged model).
+Everything is saved to `serving_results.zip`.
+"""),
+    ("code", SETUP),
+    ("code", r'''
+# TuringServe's pinned stack. torch is only used in subprocesses, so no session restart is needed.
+def sh(cmd, check=True):
+    print("$", cmd, flush=True)
+    r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    print(r.stdout[-3000:])
+    if r.returncode:
+        print(r.stderr[-3000:])
+        if check:
+            raise RuntimeError(f"failed: {cmd}")
+    return r.returncode
+
+sh("nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader")
+sh("pip uninstall -y -q torchvision torchaudio torchao", check=False)
+sh("pip install -q torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124")
+sh('pip install -q "transformers>=4.45,<5" safetensors fastapi "uvicorn[standard]" httpx openai '
+   'prometheus-client psutil "sqlglot>=25" rank_bm25')
+TS = "/kaggle/working/turingserve"
+if not os.path.isdir(TS):
+    sh(f"git clone -q https://github.com/Muskanpandey0304/turingserve.git {TS}")
+sh(f"git -C {TS} checkout -q m3-rc && git -C {TS} log -1 --oneline")
+sh(f"pip install -q -e {TS} --no-deps")
+sh(f"cd {TS} && python scripts/check_versions.py")
+'''),
+    ("code", r'''
+OUT = "/kaggle/working/serving_results"
+os.makedirs(OUT, exist_ok=True)
+models = [os.path.dirname(p) for p in glob.glob("/kaggle/input/**/turingsql-1.5b/model.safetensors", recursive=True)]
+assert models, "attach notebook 3's output (the merged model turingsql-1.5b)"
+MODEL = models[0]; print("model:", MODEL)
+sh(f"python scripts/export_bench_prompts.py --out {OUT}/turingsql_prompts.jsonl")
+lines = open(f"{OUT}/turingsql_prompts.jsonl", encoding="utf-8").readlines()
+open(f"{OUT}/turingsql_prompts_40.jsonl", "w", encoding="utf-8").writelines(lines[:40])
+'''),
+    ("code", r'''
+import time
+import urllib.request
+
+FAILED = []
+
+def with_server(name, command, port, work):
+    # Start a server on GPU 0, run work(), stop the server. A failure is recorded and the notebook carries on.
+    log = open(f"{OUT}/server_{name}.log", "w")
+    p = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, cwd=TS,
+                         env=dict(os.environ, CUDA_VISIBLE_DEVICES="0"))
+    try:
+        for _ in range(180):
+            if p.poll() is not None:
+                raise RuntimeError(f"server {name} exited with code {p.returncode}")
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2)
+                break
+            except OSError:
+                time.sleep(5)
+        else:
+            raise RuntimeError(f"server {name} did not become healthy in 15 minutes")
+        work()
+    except Exception as e:
+        FAILED.append(f"{name}: {e}")
+        print("FAILED:", name, e)
+        print(open(f"{OUT}/server_{name}.log").read()[-3000:])
+    finally:
+        p.terminate()
+        try:
+            p.wait(60)
+        except subprocess.TimeoutExpired:
+            p.kill(); p.wait()
+        log.close()
+
+def turingserve(*flags):
+    return ["turingserve", "serve", "--model", MODEL, "--served-model-name", "turingsql", "--port", "8000", *flags]
+'''),
+    ("code", r'''
+# 1. Correctness: server on GPU 0, Hugging Face on GPU 1. Differences are reported, they do not stop the notebook.
+def gate():
+    r = subprocess.run(f"python scripts/serve_check.py --model {MODEL} --base-url http://127.0.0.1:8000 "
+                       f"--n 40 --spider 40 --device cuda --dtype float16 --out {OUT}/gate_80.json", shell=True,
+                       env=dict(os.environ, CUDA_VISIBLE_DEVICES="1"), capture_output=True, text=True)
+    print(r.stdout[-6000:])
+    if not os.path.isfile(f"{OUT}/gate_80.json"):
+        raise RuntimeError("gate did not finish: " + r.stderr[-2000:])
+
+with_server("gate", turingserve(), 8000, gate)
+'''),
+    ("code", r'''
+# 2. Speed. A fresh server for every measurement, and each prompt is sent once, so the prefix cache only helps
+# through the schema text that different questions share (not by replaying identical prompts).
+def bench(label, prompts, concurrency, port=8000, engine="turingserve"):
+    cmd = (f"python -m benchmarks.serve_bench --base-url http://127.0.0.1:{port} --model turingsql "
+           f"--tokenizer {MODEL} --engine {engine} --dataset rag --mode concurrency --concurrency {concurrency} "
+           f"--repeat 1 --warmup 0 --label {label} --out {OUT}/bench")
+    r = subprocess.run(cmd, shell=True, cwd=TS, env=dict(os.environ, TS_RAG_PROMPTS=prompts),
+                       capture_output=True, text=True)
+    print(label, "exit", r.returncode); print(r.stdout[-1500:])
+    if r.returncode:
+        FAILED.append(label); print(r.stderr[-2000:])
+
+CONFIGS = [("default", []), ("noprefix", ["--no-prefix-caching"]), ("ngram", ["--spec-method", "ngram"])]
+for name, flags in CONFIGS:
+    for c in (1, 4, 16):
+        with_server(f"{name}-c{c}", turingserve(*flags), 8000,
+                    lambda: bench(f"{name}-c{c}", f"{OUT}/turingsql_prompts.jsonl", c))
+# the same 40 prompts for the comparison with Hugging Face
+with_server("ts40", turingserve(), 8000,
+            lambda: bench("ts-40prompts-c1", f"{OUT}/turingsql_prompts_40.jsonl", 1))
+HF = ["python", "-m", "benchmarks.baselines.hf_server", "--model", MODEL, "--port", "8003"]
+with_server("hf40", HF, 8003,
+            lambda: bench("hf-40prompts-c1", f"{OUT}/turingsql_prompts_40.jsonl", 1, port=8003, engine="hf"))
+'''),
+    ("code", r'''
+# 3. Speculation must not change accuracy: score Olist dev through both server settings.
+for name, flags in [("default", []), ("ngram", ["--spec-method", "ngram"])]:
+    cmd = (f"python scripts/evaluate.py --engine openai --base-url http://127.0.0.1:8000 --model turingsql "
+           f"--dataset olist-dev --run-id E3_seed0_turingserve-t4-{name}_olist-dev --out {OUT}/eval")
+    with_server(f"ex-{name}", turingserve(*flags), 8000, lambda: sh(cmd))
+'''),
+    ("code", r'''
+rows = ["| run | concurrency | requests ok | TTFT p50 s | TTFT p90 s | output tok/s | requests/s |",
+        "|---|---|---|---|---|---|---|"]
+for f in sorted(glob.glob(f"{OUT}/bench/*.json")):
+    d = json.load(open(f))
+    for run in d["runs"]:
+        m = run["median"]
+        rows.append(f"| {d['meta']['label']} | {run['level']} | {m['num_ok']}/{m['num_requests']} | "
+                    f"{m['ttft']['p50']:.3f} | {m['ttft']['p90']:.3f} | {m['output_throughput_tok_s']:.1f} | "
+                    f"{m['request_throughput_rps']:.2f} |")
+if os.path.isfile(f"{OUT}/gate_80.json"):
+    g = json.load(open(f"{OUT}/gate_80.json"))
+    rows += ["", f"Correctness: {g['identical']}/{g['n']} identical outputs, "
+             f"{g['same_ex']}/{g['n']} same execution result."]
+rows += ["", f"Failed steps: {FAILED or 'none'}"]
+open(f"{OUT}/SUMMARY.md", "w").write("\n".join(rows) + "\n")
+print("\n".join(rows))
+os.chdir("/kaggle/working")
+shutil.make_archive("serving_results", "zip", OUT)
+shutil.rmtree(TS, ignore_errors=True); shutil.rmtree(WORK, ignore_errors=True)
+print(os.listdir("/kaggle/working"))
+'''),
+])
+
+
 def main() -> None:
     for name, book in (("kaggle_1_prepare_bird.ipynb", PREP), ("kaggle_2_train_E3.ipynb", TRAIN),
-                       ("kaggle_3_merge_eval.ipynb", EVAL), ("kaggle_4_E7.ipynb", E7)):
+                       ("kaggle_3_merge_eval.ipynb", EVAL), ("kaggle_4_E7.ipynb", E7),
+                       ("kaggle_5_serving.ipynb", SERVE)):
         (HERE / name).write_text(json.dumps(book, indent=1) + "\n", encoding="utf-8")
         print("wrote", HERE / name)
 

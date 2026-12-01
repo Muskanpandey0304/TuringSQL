@@ -20,10 +20,12 @@ import argparse
 import json
 import math
 import os
+import platform
 import random
 import shutil
 import sys
 import time
+from importlib import metadata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -92,6 +94,17 @@ def build_dataset(tok, rows: list[dict], max_len: int) -> tuple[list[dict], int]
         else:
             out.append(ex)
     return out, dropped
+
+
+def library_versions() -> dict[str, str | None]:
+    """Python and library versions of this run, saved with the model so the training can be repeated."""
+    found: dict[str, str | None] = {"python": platform.python_version()}
+    for name in ("torch", "transformers", "peft", "bitsandbytes", "accelerate", "tokenizers", "safetensors"):
+        try:
+            found[name] = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            found[name] = None
+    return found
 
 
 def last_checkpoint(out_dir: Path) -> str | None:
@@ -264,6 +277,7 @@ def main() -> int:
     trainer.train(resume_from_checkpoint=resume)
 
     meta_base = {"base_model": args.model, "args": {k: str(v) for k, v in vars(args).items()},
+                 "versions": library_versions(),
                  "train_examples": len(train_ds), "val_examples": len(val_ds),
                  "global_step": trainer.state.global_step, "max_steps": trainer.state.max_steps,
                  "best_checkpoint": trainer.state.best_model_checkpoint, "best_eval_loss": trainer.state.best_metric,

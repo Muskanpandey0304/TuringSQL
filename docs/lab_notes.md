@@ -203,3 +203,36 @@ any in BIRD dev; BIRD train has some, and those are currently dropped by the 2,0
 - **CI:** added a scoring regression gate on the fixture database; the app tests no longer need the Olist data, and CI
   downloads the tokenizer for the masking tests. Olist data tests are still skipped in CI.
 - **Grader behaviour noted while writing the gate:** the text '3' counts as equal to the number 3.
+
+## 2026-11-30: serving on a Kaggle T4 (notebook 5)
+`results/serving_t4/`
+- **Setup:** TuringServe at tag `m3-rc` (3a90747), Triton kernels, fp16, torch 2.6.0 + cu124, Triton 3.2.0. No failed
+  steps and no failed benchmark requests. The server steps spanned about 25 minutes of log time, installation
+  excluded.
+- **Gate:** 80/80 outputs identical to Hugging Face, 80/80 same execution result (36 of the 80 correct).
+- **Speed:** prefix caching at concurrency 16 gave 532.2 against 217.6 output tokens/s; against the Hugging Face
+  baseline at concurrency 1, 56.6 against 23.8.
+- **Learned:** n-gram speculation did not clearly help (-3% to +6%), although I expected it to. The acceptance rate was
+  not captured, so I cannot say why.
+- **Seen in the logs:** the tokenizer printed a `fix_mistral_regex` warning in both servers. Outputs matched Hugging
+  Face; the warning was not investigated.
+- Kaggle input paths in the saved files were shortened to the model folder name.
+
+## 2026-11-30: E9, schema descriptions and retry (laptop CPU, fp32, Olist dev)
+`results/E9_seed0_schema-*_repair1_olist-dev/`
+- **Found:** `table_ddl` writes `TEXT` for a column without a declared type, which covered 18 number columns of the
+  marts. A flag compared with `'1'` then matches no rows. The marts also declare no keys.
+- **Baseline check:** the unchanged prompt on CPU gave the same 10 correct answers as the T4 run (38 of 40 queries
+  identical).
+- **Results (correct of 40):** as before 10, + types 10, + keys 11, + descriptions 11. Mean time per question 94, 93,
+  99 and 152 s. Descriptions lengthen the prompt from about 1,717 to 2,888 tokens.
+- **Retry:** 42 retries across the four runs, 0 correct afterwards, 23 repeated the same SQL.
+- **Learned:** missing information in the schema was not the main limit. I had expected keys to fix many bad joins;
+  they did not. All four runs scored 0 on the hard questions.
+- **Next, if continued:** a larger base model on the same 40 questions, to see whether model size is the limit.
+
+## 2026-12-01: app and training versions
+- The app now defaults to the fine-tuned model and shows number columns with their real types. Checked with
+  TuringServe on CPU: "How many orders were delivered?" returned 96,470 (66 s for the first answer).
+- Training versions read from the E3 notebook's original environment and pinned in `requirements-train.txt`;
+  notebooks 2 to 4 install from it. The pinned notebooks have not been run on Kaggle.

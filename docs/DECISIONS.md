@@ -89,8 +89,9 @@ Why each choice was made, logged as the project is built. Newest at the bottom.
 
 ## 2026-11-25
 
-27. **E7 pairs come from hand-written question families filled with database values, not from a larger model** (a
-    change from the plan). 85 families give 270 training and 30 validation pairs; every SQL must execute and return
+27. **E7 pairs come from a fixed set of question families filled with database values, instead of asking a larger
+    model for each pair** (a change from the plan). The families were drafted with AI and reviewed by me (corrected
+    2026-12-01: this entry first called them hand-written). 85 families give 270 training and 30 validation pairs; every SQL must execute and return
     rows, pairs overlapping dev or test are dropped, and 1 in 10 is written to a review file. Known weakness: the
     families were designed after reading the dev question style.
 28. **E7 continues the E3 adapter** (lr 1e-4, 2 epochs) on the Olist pairs plus 1,000 random Spider/BIRD examples,
@@ -107,3 +108,25 @@ Why each choice was made, logged as the project is built. Newest at the bottom.
     process-wide), one result may hold at most 50 MB of text and blobs, and the app never shows more than its row limit
     even if the query asks for more. A limit that covers all allocations was chosen over blocking function names, which
     is easy to get around.
+32. **Serving study on the T4 (notebook 5).** The correctness gate uses 40 Olist dev and 40 Spider dev prompts, not
+    the 80 Olist test prompts the plan named, because the test split never goes to Kaggle (decision 22). TuringServe is
+    used unchanged at tag `m3-rc`, which has the custom-prompt workload; its GPU kernel tests are not repeated. Each
+    speed measurement starts a fresh server and sends each prompt once, so prefix caching is not measured on replayed
+    prompts. vLLM is not included: TuringServe's own report already compares the engines.
+33. **Schema descriptions are an option, outside the prompt version** (`data/olist/schema_notes.json`, levels types,
+    keys, full). The default prompt is byte-for-byte unchanged, so earlier results can be reproduced. Descriptions come
+    from the Olist project's build scripts and cover every column. The app uses the types level, because labelling
+    number columns `TEXT` is wrong even though fixing it did not raise the score (E9). Keys and descriptions stay off.
+34. **Retry on SQL errors stays off.** It feeds back only the database's error message. In E9 it corrected 0 of 42
+    failed queries.
+
+## 2026-12-01
+
+35. **Training libraries are pinned** to the versions read from the E3 notebook with Kaggle's "Pin to original
+    environment". They were not recorded at training time; `train.py` now writes them to `train_meta.json`. `trl` and
+    `datasets` were removed because nothing imports them.
+36. **E3 weights will be released under Apache-2.0**, the base model's licence. The code stays MIT. The ShareAlike
+    question about the CC BY-SA 4.0 training data is stated in the model card; releasing under CC BY-SA 4.0 was the
+    more cautious alternative. E7 is not released.
+37. **Authorship is stated as it was:** the 120 benchmark questions and the E7 question families were drafted with AI
+    and reviewed by me.

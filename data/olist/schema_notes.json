@@ -1,0 +1,142 @@
+{
+  "_source": "Written from the Olist project's sql/10_build_marts.sql, pipeline/10_build_staging.py, notebooks/03_rfm_segments.py and reports/metrics_definitions.md. Every table and every column is described, whether or not a benchmark question uses it.",
+  "tables": {
+    "dim_customer": {
+      "about": "one row per customer (a person); location of their most recent order",
+      "primary_key": ["customer_unique_id"],
+      "foreign_keys": [],
+      "columns": {
+        "customer_unique_id": "the person",
+        "zip_prefix": "zip code prefix",
+        "city": "lower-case city name",
+        "state": "two-letter state code",
+        "region": "Southeast, South, North, Northeast or Center-West",
+        "state_population": "residents of the whole state, repeated on each row",
+        "state_income_pc": "income per person of the whole state, repeated on each row"
+      }
+    },
+    "dim_date": {
+      "about": "one row per calendar day",
+      "primary_key": ["date"],
+      "foreign_keys": [],
+      "columns": {
+        "date": "YYYY-MM-DD",
+        "year": "number",
+        "month": "month number 1-12",
+        "year_month": "YYYY-MM",
+        "quarter": "1-4",
+        "weekday_num": "0 = Sunday to 6 = Saturday",
+        "is_weekend": "0 or 1",
+        "is_holiday": "0 or 1",
+        "holiday_name": "NULL when not a holiday"
+      }
+    },
+    "dim_product": {
+      "about": "one row per product",
+      "primary_key": ["product_id"],
+      "foreign_keys": [],
+      "columns": {
+        "product_id": "the product",
+        "category": "product category name",
+        "weight_g": "weight in grams",
+        "length_cm": "length in cm",
+        "height_cm": "height in cm",
+        "width_cm": "width in cm",
+        "volume_cm3": "volume in cubic cm",
+        "photos_qty": "number of listing photos"
+      }
+    },
+    "dim_seller": {
+      "about": "one row per seller",
+      "primary_key": ["seller_id"],
+      "foreign_keys": [],
+      "columns": {
+        "seller_id": "the seller",
+        "zip_prefix": "zip code prefix",
+        "city": "lower-case city name",
+        "state": "two-letter state code",
+        "lat": "latitude",
+        "lng": "longitude",
+        "region": "region of the seller's state",
+        "state_population": "residents of the whole state, repeated on each row",
+        "state_income_pc": "income per person of the whole state, repeated on each row"
+      }
+    },
+    "fact_order_items": {
+      "about": "one row per item inside an order; use for products, categories, sellers and item prices",
+      "primary_key": ["order_id", "order_item_id"],
+      "foreign_keys": [
+        ["order_id", "fact_orders", "order_id"],
+        ["product_id", "dim_product", "product_id"],
+        ["seller_id", "dim_seller", "seller_id"],
+        ["customer_unique_id", "dim_customer", "customer_unique_id"]
+      ],
+      "columns": {
+        "order_id": "the order",
+        "order_item_id": "item number inside the order, starting at 1",
+        "product_id": "product sold",
+        "seller_id": "seller of this item",
+        "customer_unique_id": "buyer",
+        "customer_state": "buyer's state",
+        "order_status": "delivered, shipped, canceled, invoiced, processing, unavailable, approved or created",
+        "purchase_date": "YYYY-MM-DD",
+        "in_window": "0 or 1: bought between 2017-01-01 and 2018-08-31",
+        "is_delivered": "0 or 1",
+        "is_revenue_item": "0 or 1: delivered and in_window",
+        "price": "item price, without freight",
+        "freight_value": "freight charge for this item",
+        "distance_km": "seller to customer distance"
+      }
+    },
+    "fact_orders": {
+      "about": "one row per order; use for order counts, delivery, payment and reviews",
+      "primary_key": ["order_id"],
+      "foreign_keys": [
+        ["customer_unique_id", "dim_customer", "customer_unique_id"],
+        ["purchase_date", "dim_date", "date"]
+      ],
+      "columns": {
+        "order_id": "the order",
+        "customer_unique_id": "buyer",
+        "customer_state": "buyer's state",
+        "customer_zip": "buyer's zip code prefix",
+        "order_status": "delivered, shipped, canceled, invoiced, processing, unavailable, approved or created",
+        "purchase_date": "YYYY-MM-DD",
+        "order_purchase_timestamp": "date and time of purchase",
+        "order_delivered_customer_date": "date and time delivered",
+        "order_estimated_delivery_date": "promised delivery date",
+        "in_window": "0 or 1: bought between 2017-01-01 and 2018-08-31",
+        "is_delivered": "0 or 1",
+        "is_revenue_order": "0 or 1: delivered and in_window",
+        "delivery_days": "actual days from purchase to delivery",
+        "estimated_days": "promised days from purchase to delivery",
+        "is_late": "0 or 1: delivered after the promised date; NULL if not delivered",
+        "holidays_in_window": "holidays between purchase and promised date",
+        "n_items": "number of items",
+        "n_sellers": "number of different sellers",
+        "items_price": "sum of item prices, without freight",
+        "freight_total": "sum of freight charges",
+        "avg_distance_km": "average seller to customer distance",
+        "max_distance_km": "largest seller to customer distance",
+        "paid_total": "total amount paid",
+        "max_installments": "most payment installments used",
+        "main_payment_type": "credit_card, boleto, voucher, debit_card, not_defined or NULL",
+        "review_score": "1 to 5, NULL if no review"
+      }
+    },
+    "rfm_segments": {
+      "about": "one row per customer with a delivered order in the window; summary of those orders",
+      "primary_key": ["customer_unique_id"],
+      "foreign_keys": [["customer_unique_id", "dim_customer", "customer_unique_id"]],
+      "columns": {
+        "customer_unique_id": "the person",
+        "frequency": "number of delivered orders",
+        "monetary": "total item spend",
+        "last_order": "date of last order",
+        "first_order": "date of first order",
+        "recency_days": "days from last order to 2018-09-01",
+        "segment": "'Repeat - active', 'Repeat - lapsed', 'One-time high value - recent', 'One-time high value - lapsed', 'One-time standard - recent' or 'One-time standard - lapsed'"
+      }
+    }
+  }
+}

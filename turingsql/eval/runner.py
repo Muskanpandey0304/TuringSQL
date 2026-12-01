@@ -27,7 +27,8 @@ from turingsql.eval.execution import run_sql, score
 from turingsql.eval.stats import bootstrap_ci
 from turingsql.fewshot import build_fewshot_messages
 from turingsql.prompt import PROMPT_VERSION, build_messages, extract_sql
-from turingsql.schema import serialize_schema
+from turingsql.repair import generate_with_repair
+from turingsql.schema import load_notes, serialize_schema
 
 
 @dataclass
@@ -51,6 +52,9 @@ class RunConfig:
     use_definitions: bool = False
     n_shots: int = 0
     notes: str = ""
+    max_repairs: int = 0
+    schema_notes: str = ""          # "", "types", "keys" or "full": see turingsql.schema.load_notes
+    schema_notes_path: str = ""
     extra: dict = field(default_factory=dict)
 
 
@@ -126,7 +130,8 @@ def run(examples: Sequence[dict], generate: Generator, cfg: RunConfig, out_dir: 
     for ex in examples:
         db = str(ex["db_path"])
         if db not in schemas:
-            schemas[db] = serialize_schema(db, n_sample_rows=cfg.n_sample_rows)
+            table_notes = load_notes(cfg.schema_notes_path, cfg.schema_notes) if cfg.schema_notes else None
+            schemas[db] = serialize_schema(db, n_sample_rows=cfg.n_sample_rows, notes=table_notes)
         res = run_sql(db, ex["gold_sql"], timeout_s=120)
         if res.rows is None:
             raise RuntimeError(f"gold SQL failed for {ex['id']}: {res.error} {res.message}")
@@ -140,22 +145,47 @@ def run(examples: Sequence[dict], generate: Generator, cfg: RunConfig, out_dir: 
         else:
             messages = build_messages(schema, ex["question"], defs)
         gen_error: str | None = None
-        try:
-            gen = generate(messages)
-        except Exception as e:  # noqa: BLE001 - a failed request is a wrong answer, not a crash
-            gen = Generation("", 0.0)
-            gen_error = f"{type(e).__name__}: {e}"
-        s = score(ex["db_path"], ex["gold_sql"], gen.text, ex.get("order_matters", False),
-                  gold_rows=gold_rows[ex["id"]])
-        return {
+
+        def safe_generate(msgs: list[dict[str, str]]) -> Generation:
+            nonlocal gen_error
+            try:
+                return generate(msgs)
+            except Exception as e:  # noqa: BLE001 - a failed request is a wrong answer, not a crash
+                gen_error = f"{type(e).__name__}: {e}"
+                return Generation("", 0.0)
+
+        def inspect(g: Generation) -> tuple[str, str | None]:
+            sql = extract_sql(g.text)
+            if not cfg.max_repairs or gen_error:
+                return sql, None
+            res = run_sql(ex["db_path"], sql)
+            # "too_many_rows" is the grader's own cap, not something wrong with the query
+            failed = res.error not in (None, "too_many_rows")
+            return sql, (res.message or res.error) if failed else None
+
+        def grade(text: str):
+            return score(ex["db_path"], ex["gold_sql"], text, ex.get("order_matters", False),
+                         gold_rows=gold_rows[ex["id"]])
+
+        attempts = generate_with_repair(safe_generate, messages, inspect, cfg.max_repairs)
+        gens: list[Generation] = [a.output for a in attempts]
+        gen = gens[-1]
+        s = grade(gen.text)
+        record = {
             "id": ex["id"], "level": ex.get("level"), "db": Path(ex["db_path"]).stem,
             "question": ex["question"], "gold_sql": ex["gold_sql"],
             "raw_output": gen.text, "pred_sql": extract_sql(gen.text),
             "correct": s.correct, "correct_relaxed": s.correct_relaxed,
             "error": "generation_error" if gen_error else s.error, "message": gen_error or s.message,
-            "latency_s": round(gen.latency_s, 3), "prompt_tokens": gen.prompt_tokens,
-            "completion_tokens": gen.completion_tokens, "cached_tokens": gen.cached_tokens,
+            "latency_s": round(sum(g.latency_s for g in gens), 3), "prompt_tokens": gens[0].prompt_tokens,
+            "completion_tokens": gen.completion_tokens, "cached_tokens": gens[0].cached_tokens,
         }
+        if cfg.max_repairs:
+            first = grade(gens[0].text) if len(gens) > 1 else s
+            record |= {"repairs": len(gens) - 1, "first_sql": attempts[0].sql,
+                       "first_error": attempts[0].error, "first_correct": first.correct,
+                       "first_correct_relaxed": first.correct_relaxed}
+        return record
 
     t0 = time.perf_counter()
     records: list[dict] = []
@@ -201,6 +231,11 @@ def summarize(records: list[dict], cfg: RunConfig, wall_s: float) -> dict:
         "valid_sql_rate": round(sum(r["error"] is None for r in records) / max(1, len(records)), 4),
         "by_level": {k: _ci(v) for k, v in sorted(by_level.items())},
         "errors": dict(Counter(r["error"] for r in records if r["error"])),
+        "repair": {
+            "first_attempt_ex_strict": _ci([float(r["first_correct"]) for r in records]),
+            "questions_retried": sum(r["repairs"] > 0 for r in records),
+            "fixed": sum(r["correct"] and not r["first_correct"] for r in records),
+        } if cfg.max_repairs else None,
         "latency_s": {"mean": round(sum(lat) / max(1, len(lat)), 3),
                       "p50": lat[len(lat) // 2] if lat else None,
                       "p95": lat[min(len(lat) - 1, int(0.95 * len(lat)))] if lat else None},
@@ -224,8 +259,15 @@ def render_markdown(s: dict) -> str:
         f"concurrency {c['concurrency']}; max_tokens {c['max_tokens']}",
         f"- Created {s['created_utc']} on {s['platform']}; git {s['git_commit']}",
     ]
+    if c.get("schema_notes"):
+        lines.append(f"- Schema descriptions added to the prompt: {c['schema_notes']}")
     if c.get("notes"):
         lines.append(f"- Notes: {c['notes']}")
+    if s.get("repair"):
+        r = s["repair"]
+        lines.append(f"- Retry on error (max {c['max_repairs']}): first attempt "
+                     f"{pct(r['first_attempt_ex_strict'])}; {r['questions_retried']} questions retried, "
+                     f"{r['fixed']} became correct")
     lines += [
         "", "| Metric | Value |", "|---|---|",
         f"| **Execution accuracy (strict)** | **{pct(s['ex_strict'])}** |",

@@ -18,6 +18,7 @@ mlruns/
 
 # logs
 *.log
+!results/serving_t4/*.log
 
 # secrets
 .env

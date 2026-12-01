@@ -1,13 +1,17 @@
 # TuringSQL
 
 Fine-tune a small open model (Qwen2.5-Coder-1.5B) to turn plain-English business questions into SQL, measure it by
-**running** the SQL, serve it on my own inference engine [TuringServe](../TuringServe), and point it at the data
-warehouse from my [Olist analysis](../HEHE/olist-revenue-leak-analysis).
+**running** the SQL, serve it on my own inference engine [TuringServe](https://github.com/Muskanpandey0304/turingserve), and point it at the data
+warehouse from my [Olist analysis](https://github.com/Muskanpandey0304/Olist_Revenue_Leak_Analysis).
 
-**Status: work in progress.** The E3 fine-tune (QLoRA on Spider + BIRD, Kaggle T4) and the E7 domain-data run are
-trained, merged and evaluated, and run once each on the frozen Olist test set, next to the base model. TuringServe matches Hugging Face
-output on a 10-question CPU check; the T4 serving benchmark and the remaining experiments are still open. Every accuracy number below comes from a `results/<run>/summary.md` file; the McNemar p-values come from
-`scripts/compare.py`.
+**Status: the main experiments and the serving study are done.** The E3 fine-tune (QLoRA on Spider + BIRD, Kaggle T4)
+and the E7 domain-data run are trained, merged and evaluated, and run once each on the frozen Olist test set, next to
+the base model. TuringServe served the merged model on a T4 and gave the same output as Hugging Face on 80 of 80
+prompts. The model weights are not published yet. **It is not accurate enough to trust without checking:** on the
+business test set it answers fewer than 4 in 10 questions correctly.
+
+Every accuracy number below comes from a `results/<run>/summary.md` file; the McNemar p-values come from
+`scripts/compare.py`; serving numbers come from `results/serving_t4/`.
 
 ## Results
 
@@ -64,6 +68,56 @@ output on a 10-question CPU check; the T4 serving benchmark and the remaining ex
   from 44.4% to 25.9%). The pair families were designed after reading the dev question style, which may have made the
   dev result optimistic; chance on small samples is another possible cause. These runs cannot separate the two.
 
+### E9: do database descriptions or a retry help? (E3, Olist dev, 40 questions, fp32 on CPU)
+
+While reading failed queries I found that the prompt labelled **18 number columns of the Olist marts as `TEXT`** (the
+tables declare no type for them), and that the tables declare no keys. Each step below adds to the one before, and
+every run may retry once when the SQL fails, with the database's error message.
+
+| Prompt schema | Correct, first attempt | Correct after retry | SQL still failing | Mean time per question |
+|---|---|---|---|---|
+| As before | 10 (25.0%) | 10 (25.0%) | 10 | 94 s |
+| + column types from the data | 10 (25.0%) | 10 (25.0%) | 11 | 93 s |
+| + primary and foreign keys | 11 (27.5%) | 11 (27.5%) | 11 | 99 s |
+| + table and column descriptions | 11 (27.5%) | 11 (27.5%) | 9 | 152 s |
+
+- **None of these made a measurable difference.** One question gained against the first row is p = 1.0 (exact
+  McNemar).
+- **The type fix removed a real error** (queries comparing a 0/1 flag with text went from 5 to 0) but made no extra
+  question correct. The app uses it.
+- **The retry fixed nothing:** 0 of 42 retries gave a correct answer, and 23 repeated the same SQL.
+- All Olist results above E9 were measured with the wrong type labels. Every model saw the same labels.
+- These steps were designed after reading failed dev questions, so even a gain here would have needed a new test set.
+
+## Serving on TuringServe (Kaggle T4, fp16, Triton kernels)
+
+**Correctness:** on 80 prompts (40 Olist dev, 40 Spider dev), TuringServe and Hugging Face produced identical output
+for 80 of 80. Identical does not mean correct: it shows the engine does not change the model's answers. Olist dev
+accuracy through TuringServe was 25.0%, with the same SQL on all 40 questions as the Hugging Face GPU run.
+
+| Setup | Prompts | Concurrent requests | Time to first token, p50 | Output tokens/s | Requests/s |
+|---|---|---|---|---|---|
+| Hugging Face baseline | 40 | 1 | 0.143 s | 23.8 | 0.67 |
+| TuringServe | 40 | 1 | 0.034 s | 56.6 | 1.59 |
+| TuringServe | 200 | 1 | 0.029 s | 59.6 | 1.65 |
+| TuringServe | 200 | 4 | 0.049 s | 189.3 | 5.25 |
+| TuringServe | 200 | 16 | 0.056 s | 532.2 | 14.78 |
+| TuringServe, prefix cache off | 200 | 1 | 0.071 s | 51.0 | 1.42 |
+| TuringServe, prefix cache off | 200 | 4 | 0.091 s | 132.5 | 3.67 |
+| TuringServe, prefix cache off | 200 | 16 | 0.274 s | 217.6 | 6.04 |
+| TuringServe, n-gram speculation | 200 | 1 | 0.029 s | 63.5 | 1.76 |
+| TuringServe, n-gram speculation | 200 | 4 | 0.058 s | 183.7 | 5.10 |
+| TuringServe, n-gram speculation | 200 | 16 | 0.056 s | 540.6 | 15.01 |
+
+- **Against Hugging Face** (same 40 prompts, one at a time): 2.4 times the output tokens per second, and a first
+  token 4.2 times sooner.
+- **Prefix caching** at 16 concurrent requests: 2.4 times the throughput and a first token 4.9 times sooner. With one
+  request at a time the throughput gain is 17%.
+- **N-gram speculation** gave no clear gain (3% slower to 6% faster). The acceptance rate was not recorded, so the
+  reason is unknown.
+- **Limits:** each setting was measured once; the 200 prompts share 21 database schemas, which favours prefix caching;
+  vLLM, INT8, draft-model speculation and peak memory are not reported here.
+
 ### Olist dev baselines run through TuringServe (40 questions)
 
 | Run | Model | Prompt | Execution accuracy, 95% CI | Valid SQL |
@@ -95,8 +149,8 @@ Olist question ──► glossary retrieval (AdaptiveRAG stack) ──► prompt
 | TuringServe | Serving (Qwen2 loader, paged KV cache, prefix cache, continuous batching); its `rag` workload runs TuringSQL prompts unchanged |
 
 ## The Olist benchmark
-- 120 hand-written questions with gold SQL on the Olist marts: 30 easy, 40 medium, 35 hard and 15 needing a
-  business definition.
+- 120 questions with gold SQL on the Olist marts: 30 easy, 40 medium, 35 hard and 15 needing a business definition.
+  **They were drafted with AI and reviewed by me**, so they may not match how real users would ask.
 - Split 40 dev / 80 test, stratified, with the test set frozen by hash (`data/olist/FROZEN.json`).
 - Every gold query is validated:
   - safe and non-empty;
@@ -118,10 +172,28 @@ py -3.10 -m venv .venv            # Linux/macOS: python3.10 -m venv .venv
 pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 pip install -e . --no-deps
-pip install -e ../TuringServe --no-deps   # the serving engine
+git clone https://github.com/Muskanpandey0304/turingserve ../turingserve   # the serving engine
+pip install -e ../turingserve --no-deps
 
 ruff check . && mypy && pytest -q -m "not slow and not gpu"
 ```
+
+## Ask Olist (demo app)
+
+```bash
+pip install -r requirements-app.txt
+python data_prep/build_olist_marts.py          # needs the Olist project's database
+
+# terminal 1: serve the fine-tuned model (CPU shown; a first answer takes about a minute)
+turingserve serve --model models/turingsql-1.5b --served-model-name turingsql \
+    --device cpu --kernels reference --dtype float32 --port 8011
+# terminal 2
+streamlit run app/streamlit_app.py
+```
+
+`models/turingsql-1.5b` is the merged model built by notebooks 2 and 3 ([docs/KAGGLE.md](docs/KAGGLE.md)). To try the
+base model instead, serve it and change the model name in the sidebar. The app always shows the SQL, and runs only
+read-only queries.
 
 ## Reproduce
 
@@ -155,7 +227,9 @@ GPU training, merging and evaluation: [docs/KAGGLE.md](docs/KAGGLE.md).
 - [docs/lab_notes.md](docs/lab_notes.md): what was run and what was learned, including failures.
 - [docs/data_quality_log.md](docs/data_quality_log.md): every dropped or changed example.
 
-## License
-
-MIT, see [LICENSE](LICENSE). Spider and BIRD are CC BY-SA 4.0. Qwen2.5-Coder is Apache-2.0. The Olist dataset
-belongs to Olist (Kaggle licence).
+## Licences
+- **Code:** MIT, see [LICENSE](LICENSE).
+- **Model weights (E3):** to be released under Apache-2.0, the base model's licence. Not published yet. See the
+  [model card](docs/MODEL_CARD.md) for the open question about the training data's licence.
+- **Spider and BIRD:** CC BY-SA 4.0. The files derived from them in `data/processed/` stay under that licence.
+- **Olist data:** belongs to Olist, under the licence on its Kaggle page. The database is not in this repository.

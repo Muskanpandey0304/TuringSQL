@@ -9,6 +9,9 @@
 The public Qwen base model and tokenizer are downloaded anonymously. Nothing is uploaded anywhere: every output
 stays in the notebook's **Output** tab.
 
+Notebooks 2 to 4 install the pinned versions in `requirements-train.txt`. Choose **Pin to original environment** where
+Kaggle offers it, because `torch` comes with the image. The pinned notebooks have not been run on Kaggle yet.
+
 ## 1. Dataset
 1. Go to kaggle.com/datasets and click **+ New Dataset**.
 2. Upload the zip. Name it `turingsql-kaggle` and make it **Private**.
@@ -67,6 +70,18 @@ Continues the E3 adapter on 270 Olist question/SQL pairs mixed with 1,000 Spider
    output (the E3 results to compare with).
 4. **Save Version → Save & Run All.** Output: `results.zip` and `turingsql-1.5b-e7/`.
 The frozen Olist test set is never used on Kaggle. Run E3 and E7 on it once, locally, with `--final`.
+
+## 3d. Notebook 5: serving on TuringServe (T4 x2)
+The server steps of the 2026-11-30 run spanned about 25 minutes, plus installation.
+Checks that TuringServe produces the same SQL as Hugging Face on 80 prompts (40 Olist dev, 40 Spider dev), then
+measures speed on TuringSQL prompts: prefix caching on and off, n-gram speculation, concurrency 1, 4 and 16, and a
+Hugging Face baseline. TuringServe is cloned from GitHub at tag `m3-rc`.
+1. Rebuild the package and upload it as a **New Version** of the dataset (the correctness script changed).
+2. Import `kaggle_5_serving.ipynb`. Accelerator **GPU T4 x2** (two GPUs: the server and Hugging Face each need one),
+   Internet **On**.
+3. Two inputs: the dataset (latest version) and notebook 3's output (the merged model `turingsql-1.5b/`).
+4. **Save Version → Save & Run All.** Output: `serving_results.zip` (summary table, benchmark JSON, correctness
+   comparison, server logs). A failed step is listed at the end of `SUMMARY.md` and does not stop the others.
 
 ## 4. Back on the laptop
 1. Unzip `results.zip` into `D:\TuringSQL\results\`, then run:

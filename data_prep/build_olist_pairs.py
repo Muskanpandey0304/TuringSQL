@@ -1,7 +1,7 @@
 """Build the E7 domain-adaptation set: Olist question/SQL pairs for fine-tuning (PROJECT_PLAN.md section 3).
 
-Pairs come from hand-written question families filled with real values from the database (states, categories, years,
-...), each with 2 or 3 wordings. A pair is kept only if its SQL executes and returns rows. Pairs that overlap the
+Pairs come from a fixed set of question families (AI-drafted, reviewed by the author) filled with real values from the
+database (states, categories, years, ...), each with 2 or 3 wordings. A pair is kept only if its SQL executes and returns rows. Pairs that overlap the
 dev or frozen test questions are dropped. The test file is read only by this overlap check (counts are printed, no
 question text), never to decide what to write.
 

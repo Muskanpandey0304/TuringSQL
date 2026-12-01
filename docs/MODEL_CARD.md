@@ -1,8 +1,9 @@
 # TuringSQL-1.5B (E3)
 
 A text-to-SQL model: Qwen2.5-Coder-1.5B-Instruct fine-tuned with QLoRA on Spider and BIRD training questions, then
-merged into fp16 weights. The weights are not in this repository (3 GB). Rebuild them with
-`notebooks/kaggle_2_train_E3.ipynb` and `notebooks/kaggle_3_merge_eval.ipynb` ([docs/KAGGLE.md](KAGGLE.md)).
+merged into fp16 weights. **Download:** [Kaggle Models](https://www.kaggle.com/models/bhoomipandey234/turingsql-1-5b). The weights are not in this repository (3 GB);
+they can also be rebuilt with `notebooks/kaggle_2_train_E3.ipynb` and `notebooks/kaggle_3_merge_eval.ipynb`
+([docs/KAGGLE.md](KAGGLE.md)).
 
 ## Training
 | | |
@@ -70,7 +71,7 @@ in the [README](../README.md#serving-on-turingserve-kaggle-t4-fp16-triton-kernel
 - Intended for research and learning, not for unreviewed use on production data.
 
 ## Licences
-- **These weights (E3): Apache-2.0**, the licence of the base model. They are not published yet.
+- **These weights (E3): Apache-2.0**, the licence of the base model.
 - Base model: [Qwen2.5-Coder-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct), Apache-2.0.
   Changes made: LoRA fine-tuning on the data below, merged into the weights.
 - Training data: [Spider](https://yale-lily.github.io/spider) (Yu et al., 2018) and

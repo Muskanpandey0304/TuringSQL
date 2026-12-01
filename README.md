@@ -7,8 +7,8 @@ warehouse from my [Olist analysis](https://github.com/Muskanpandey0304/Olist_Rev
 **Status: the main experiments and the serving study are done.** The E3 fine-tune (QLoRA on Spider + BIRD, Kaggle T4)
 and the E7 domain-data run are trained, merged and evaluated, and run once each on the frozen Olist test set, next to
 the base model. TuringServe served the merged model on a T4 and gave the same output as Hugging Face on 80 of 80
-prompts. The model weights are not published yet. **It is not accurate enough to trust without checking:** on the
-business test set it answers fewer than 4 in 10 questions correctly.
+prompts. The main model's weights are on [Kaggle Models](https://www.kaggle.com/models/bhoomipandey234/turingsql-1-5b). **It is not accurate enough to trust without
+checking:** on the business test set it answers fewer than 4 in 10 questions correctly.
 
 Every accuracy number below comes from a `results/<run>/summary.md` file; the McNemar p-values come from
 `scripts/compare.py`; serving numbers come from `results/serving_t4/`.
@@ -191,8 +191,8 @@ turingserve serve --model models/turingsql-1.5b --served-model-name turingsql \
 streamlit run app/streamlit_app.py
 ```
 
-`models/turingsql-1.5b` is the merged model built by notebooks 2 and 3 ([docs/KAGGLE.md](docs/KAGGLE.md)). To try the
-base model instead, serve it and change the model name in the sidebar. The app always shows the SQL, and runs only
+`models/turingsql-1.5b` is the merged model: download it from [Kaggle Models](https://www.kaggle.com/models/bhoomipandey234/turingsql-1-5b) into that folder, or build it
+with notebooks 2 and 3 ([docs/KAGGLE.md](docs/KAGGLE.md)). To try the base model instead, serve it and change the model name in the sidebar. The app always shows the SQL, and runs only
 read-only queries.
 
 ## Reproduce
@@ -229,7 +229,7 @@ GPU training, merging and evaluation: [docs/KAGGLE.md](docs/KAGGLE.md).
 
 ## Licences
 - **Code:** MIT, see [LICENSE](LICENSE).
-- **Model weights (E3):** to be released under Apache-2.0, the base model's licence. Not published yet. See the
+- **Model weights (E3):** Apache-2.0, the base model's licence, on [Kaggle Models](https://www.kaggle.com/models/bhoomipandey234/turingsql-1-5b). See the
   [model card](docs/MODEL_CARD.md) for the open question about the training data's licence.
 - **Spider and BIRD:** CC BY-SA 4.0. The files derived from them in `data/processed/` stay under that licence.
 - **Olist data:** belongs to Olist, under the licence on its Kaggle page. The database is not in this repository.

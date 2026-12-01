@@ -34,7 +34,8 @@ built."* Training, serving and use, connected end to end, instead of three separ
 ### Definition of done (v1.0)
 - [ ] Fine-tuned model beats the zero-shot base model on Spider dev, BIRD dev **and** the Olist test set, with 95%
       confidence intervals, and a McNemar test reported for each comparison.
-- [ ] Model card and merged weights published on Hugging Face Hub (noting the dataset licences).
+- [x] Model card and merged weights published, noting the dataset licences: on [Kaggle Models](https://www.kaggle.com/models/bhoomipandey234/turingsql-1-5b) instead of
+  Hugging Face Hub (decision 38).
 - [ ] TuringServe serves the merged model, its GPU test suite passes on a T4, and `benchmarks/REPORT.md` has real numbers.
 - [ ] "Ask Olist" demo runs locally and has a public demo (HF Space, or a recorded video if hosting a GPU model costs money).
 - [ ] README with a results table, limitations and full reproduction commands.
@@ -489,4 +490,4 @@ If behind schedule, cut in this order: E7, vLLM comparison, Autopilot study, pub
 | TuringServe serving of the merged model | **Done on T4:** 80/80 outputs identical to HF (40 Olist dev + 40 Spider dev, decision 32), Triton kernels | `results/serving_t4/gate_80.json` |
 | TuringServe T4 benchmark | **Done:** prefix cache, n-gram speculation, concurrency 1/4/16, HF baseline. Not done: vLLM, INT8, draft model, peak memory, copy of the results into TuringServe's report | `results/serving_t4/` |
 | Ask Olist app | Built; uses the fine-tuned model and correct column types; checked end to end on CPU. No Docker setup or demo video | `turingsql/ask.py`, `app/` |
-| Model release | Licence chosen (Apache-2.0); weights not uploaded | `docs/MODEL_CARD.md` |
+| Model release | **Done:** E3 on [Kaggle Models](https://www.kaggle.com/models/bhoomipandey234/turingsql-1-5b), Apache-2.0 | `docs/MODEL_CARD.md` |

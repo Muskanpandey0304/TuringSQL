@@ -130,3 +130,6 @@ Why each choice was made, logged as the project is built. Newest at the bottom.
     more cautious alternative. E7 is not released.
 37. **Authorship is stated as it was:** the 120 benchmark questions and the E7 question families were drafted with AI
     and reviewed by me.
+38. **The model is published on Kaggle Models, not Hugging Face Hub** (a change from the plan). I chose not to add a
+    Hugging Face account after its July 2026 security breach; Kaggle was already in use for training. Only E3 is
+    published (decision 36). `merge_report.json` is left out because it records a private input path.
